@@ -80,7 +80,13 @@ export class CrudOperationsService {
     }
   }
 
-  /** Rejection for a request made with no saved server URL. Callers show serverMessage. */
+  /**
+   * Rejection for a request made with no saved server URL. Callers show serverMessage.
+   * Login saves the URL before its first request and nothing removes it, so this only
+   * happens when storage is damaged or unreadable. Known trade-off: pullResults in sync-test-requests.service.ts
+   * treats this rejection as "no results", as it already does for a network error,
+   * where it used to wait for ever. Surfacing pull errors belongs to the sync refactor.
+   */
   private noServerUrlError() {
     return Object.assign( new Error( 'No server URL saved' ), {
       serverMessage: 'Please enter a valid InteLIS server URL. Contact your InteLIS system administrator for help or guidance'
