@@ -38,7 +38,7 @@
               @if ((!userNameFormControl.hasError('required') && userNameFormControl.hasError('trimmedThreeChars'))) {
                 <mat-error
                   >
-                  Username must be atleast <strong>3 Characters</strong>
+                  Username must be at least <strong>3 Characters</strong>
                 </mat-error>
               }
               @if (userNameFormControl.hasError('required')) {
@@ -61,7 +61,7 @@
               </button>
               @if (!pswdFormControl.hasError('required') && pswdFormControl.hasError('trimmedThreeChars')) {
                 <mat-error>
-                  Password must be atleast <strong>3 Characters</strong>
+                  Password must be at least <strong>3 Characters</strong>
                 </mat-error>
               }
               @if (pswdFormControl.hasError('required')) {

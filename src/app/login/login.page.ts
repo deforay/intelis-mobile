@@ -88,6 +88,7 @@ export class LoginPage implements OnInit {
   offTestReqID: any;
   lcltstrqidloop: any;
   lcltstrqid: any;
+  private signingIn = false;
 
   constructor(
     public menu: MenuController,
@@ -168,13 +169,12 @@ export class LoginPage implements OnInit {
 
       const checkLegacyVersionEndpoint = () => this.http.get(URL + '/api/v1.1/version.php').subscribe(async (resp: any) => {
         console.log(resp);
-        if (resp) {
-          const res: any = resp;
-          if (res.version != undefined && res.version != null && res.version != '') {
-            resolve(true);
-          } else {
-            this.CrudService.alertWithSingleButton('Alert', 'OK', 'Please enter a valid InteLIS server URL. Contact your InteLIS system administrator for help or guidance', '');
-          }
+        if (resp && resp.version != undefined && resp.version != null && resp.version != '') {
+          resolve(true);
+        } else {
+          // Settle the promise either way, or login() waits behind its loader for ever.
+          this.CrudService.alertWithSingleButton('Alert', 'OK', 'Please enter a valid InteLIS server URL. Contact your InteLIS system administrator for help or guidance', '');
+          reject('invalid-server-url');
         }
       }, async (err) => {
         console.log(err.status);
@@ -226,25 +226,43 @@ export class LoginPage implements OnInit {
   }
 
   async login() {
-
-    // if (this.network.type == 'none' || this.network.type == 'unknown') {
-
-    //   this.alertService.alertWithSingleButton('Alert', 'OK', "You need internet connection to login to the InteLIS app for the first time. Please connect to the internet to proceed with one time setup process.");
-
-    // } else {
-
-    // Validate before doing any work, so a typo does not cost a database rebuild.
-    this.userNameFormControl.setValue((this.userNameFormControl.value || '').trim());
-    this.pswdFormControl.setValue((this.pswdFormControl.value || '').trim());
-    this.submitted = true;
-    if (this.userNameFormControl.invalid || this.pswdFormControl.invalid || this.serverHostFormControl.invalid) {
-      this.alertService.alertWithSingleButton('Alert', 'OK', "Invalid Credentials", '');
+    // A second tap before the loader covers the button would rebuild the database and post twice.
+    if (this.signingIn) {
       return;
     }
-    this.LoaderService.show('Signing in...');
-    await this.db.loadSQLFile('login');
-    this.networkType = this.network.type;
-    {
+    this.signingIn = true;
+    try {
+      await this.signIn();
+    } finally {
+      this.signingIn = false;
+    }
+  }
+
+  private async signIn() {
+    // Validate before doing any work, so a typo does not cost a database rebuild.
+    this.userNameFormControl.setValue((this.userNameFormControl.value || '').trim());
+    // The password is sent exactly as typed: the server checks it untrimmed, as the web login does.
+    this.submitted = true;
+    const formProblem = this.loginFormProblem();
+    if (formProblem) {
+      // Touch the fields so the error under each one shows, even if the user never typed in it.
+      this.serverHostFormControl.markAsTouched();
+      this.userNameFormControl.markAsTouched();
+      this.pswdFormControl.markAsTouched();
+      this.alertService.alertWithSingleButton('Alert', 'OK', formProblem, '');
+      return;
+    }
+    // Without this, an offline device is told its server URL is wrong. Only 'none' means
+    // offline: some devices report 'unknown' while connected.
+    if (this.network.type === 'none') {
+      this.alertService.alertWithSingleButton('Alert', 'OK', 'You need an internet connection to sign in. Please connect to the internet and try again.', '');
+      return;
+    }
+    // Await the loader, so a fast failure cannot hide it before it is on screen.
+    await this.LoaderService.show('Signing in...');
+    try {
+      await this.db.loadSQLFile('login');
+      this.networkType = this.network.type;
       let apiUrl = '';
       if (this.serverHostFormControl.value.indexOf('http://') == 0 || this.serverHostFormControl.value.indexOf('https://') == 0) {
         apiUrl = this.serverHostFormControl.value;
@@ -252,109 +270,123 @@ export class LoginPage implements OnInit {
         apiUrl = 'https://' + this.serverHostFormControl.value;
       }
       await this.storage.set('apiUrl', apiUrl.trim());
-      // await this.getData(apiUrl);
 
-      // let access = await urlExist(apiUrl);
-      const access = await this.getData(apiUrl);
-      if (access) {
-        this.appVersionNumber = await this.storage.get('appVersionNumber');
-
-        const loginJSON = {
-          userName: this.userNameFormControl.value,
-          password: this.pswdFormControl.value,
-          appVersion: this.appVersionNumber,
-        };
-      
-        this.CrudService.postDataWithoutAuthToken('/api/v1.1/user/login.php', loginJSON).then(
-          async (result) => {
-            console.log(result['status'],'resultStatus');
-            if (result['status'] == '1') {
-              await this.storage.set('isLoggedIn', true);
-              await this.storage.set('isLogOut', false);
-              await this.storage.set('loginDetails', result['data']);
-
-              this.loginDetailsArray = [];
-              this.loginDetailsArray = result['data'];
-              await this.storage.set('privileges', this.loginDetailsArray.access.privileges);
-              await this.storage.set('isLoggedIn', true);
-              await this.storage.get('loginDetails').then(async (loginDetails) => {
-                if (loginDetails) {
-                  this.authToken = loginDetails['api_token'];
-                  this.userName = loginDetails['user'].user_name;
-                  this.userID = loginDetails['user'].user_id;
-                  this.userRole = loginDetails['user'].role_name;
-                  this.formID = loginDetails['form'];
-                  let userJSON = { userName: this.userName, userRole: this.userRole, };
-                  this.events.publish('userName', userJSON);
-                  this.db.insertUserDetails(this.loginDetailsArray);
-                }
-              });
-              this.events.publish(
-                'setTheme',
-                this.loginDetailsArray.user.testing_user
-              );
-              if (this.loginDetailsArray.user.testing_user == 'yes') {
-                this.selectedTheme = 'blue-theme';
-                this.themeService.setActiveTheme('blue-theme');
-              } else {
-                this.selectedTheme = 'red-theme';
-                this.themeService.setActiveTheme('red-theme');
-              }
-
-              // Everything after the credential check runs inside the app on the setup
-              // screen, so the user sees progress instead of a spinner on the login form.
-              this.bootstrap.start(this.loginDetailsArray);
-              await this.LoaderService.hide();
-              this.router.navigate(['/setup'], { replaceUrl: true });
-            }
-            else if (result['status'] == '2') {
-              this.LoaderService.hide();
-              this.alertService.presentAlert('Alert', result["message"], '');
-            }
-
-          },
-          (err) => {
-            this.LoaderService.hide();
-            // A real HTTP error from login: show what the server said, or a generic message.
-            this.alertService.presentAlert('Alert', (err && err.serverMessage) || 'Could not sign in. Please check your connection and try again.', '');
-            // if (this.serverHostFormControl.value.indexOf('https://') != 0) {
-            //   this.alertService.alertWithSingleButton(
-            //     'Alert',
-            //     'OK',
-            //     'Invalid Server Url',
-            //     ''
-            //   );
-            // } else if (
-            //   this.serverHostFormControl.value.indexOf('https://') == 0 ||
-            //   this.serverHostFormControl.value.indexOf('http://') == 0
-            // ) {
-            //   if (
-            //     this.serverHostFormControl.value ==
-            //       'https://vlsm.labsinformatics.com' ||
-            //     this.serverHostFormControl.value == 'https://vlsm-test.mohdrc.com'
-            //   ) {
-            //     this.alertService.alertWithSingleButton(
-            //       'Alert',
-            //       'OK',
-            //       'Invalid Credentials',
-            //       ''
-            //     );
-            //   } else {
-            //     this.alertService.alertWithSingleButton(
-            //       'Alert',
-            //       'OK',
-            //       'Invalid Server Url',
-            //       ''
-            //     );
-            //   }
-            // }
-          }
-        );
-      } else {
-        this.CrudService.alertWithSingleButton('Alert', 'OK', 'Please enter a valid InteLIS server URL. Contact your InteLIS system administrator for help or guidance', '');
+      // getData compares this with the server's minimum app version, so read it first.
+      this.appVersionNumber = await this.storage.get('appVersionNumber');
+      // getData explains every failure in its own alert, so only the loader is left to close.
+      const access = await this.getData(apiUrl).catch(() => false);
+      if (!access) {
+        await this.LoaderService.hide();
+        return;
       }
+
+      const loginJSON = {
+        userName: this.userNameFormControl.value,
+        password: this.pswdFormControl.value,
+        appVersion: this.appVersionNumber,
+      };
+
+      let result: any;
+      try {
+        result = await this.CrudService.postDataWithoutAuthToken('/api/v1.1/user/login.php', loginJSON);
+      } catch (err) {
+        // The server answers 200 for every login outcome, so this is a network or server error.
+        await this.showLoginError((err && err.serverMessage) || 'Could not sign in. Please check your connection and try again.');
+        return;
+      }
+
+      const status = result && result['status'] != null ? String(result['status']) : '';
+      if (status == '1') {
+        const data = result['data'];
+        if (!data || !data.user || !data.access || !data.api_token) {
+          // Check before saving anything, so an incomplete answer cannot leave the device marked as logged in.
+          console.error('Login succeeded without the expected data', { transactionId: result['transactionId'] });
+          await this.showLoginError('Could not sign in. Please try again. If the problem continues, contact your system administrator.'
+            + (result['transactionId'] ? ' (Reference: ' + result['transactionId'] + ')' : ''));
+          return;
+        }
+        await this.storage.set('isLoggedIn', true);
+        await this.storage.set('isLogOut', false);
+        await this.storage.set('loginDetails', result['data']);
+
+        this.loginDetailsArray = [];
+        this.loginDetailsArray = result['data'];
+        await this.storage.set('privileges', this.loginDetailsArray.access.privileges);
+        await this.storage.set('isLoggedIn', true);
+        await this.storage.get('loginDetails').then(async (loginDetails) => {
+          if (loginDetails) {
+            this.authToken = loginDetails['api_token'];
+            this.userName = loginDetails['user'].user_name;
+            this.userID = loginDetails['user'].user_id;
+            this.userRole = loginDetails['user'].role_name;
+            this.formID = loginDetails['form'];
+            let userJSON = { userName: this.userName, userRole: this.userRole, };
+            this.events.publish('userName', userJSON);
+            this.db.insertUserDetails(this.loginDetailsArray);
+          }
+        });
+        this.events.publish(
+          'setTheme',
+          this.loginDetailsArray.user.testing_user
+        );
+        if (this.loginDetailsArray.user.testing_user == 'yes') {
+          this.selectedTheme = 'blue-theme';
+          this.themeService.setActiveTheme('blue-theme');
+        } else {
+          this.selectedTheme = 'red-theme';
+          this.themeService.setActiveTheme('red-theme');
+        }
+
+        // Everything after the credential check runs inside the app on the setup
+        // screen, so the user sees progress instead of a spinner on the login form.
+        this.bootstrap.start(this.loginDetailsArray);
+        await this.LoaderService.hide();
+        this.router.navigate(['/setup'], { replaceUrl: true });
+        return;
+      }
+
+      // Status 2 is a refused or locked login; 'failed' is a bad request or a server fault.
+      // The server has already translated the message, so show it as sent.
+      const message = result && typeof result['message'] == 'string' ? result['message'].trim() : '';
+      const transactionId = result && result['transactionId'] ? String(result['transactionId']) : '';
+      console.warn('Login not accepted', { status, message, transactionId });
+      let alertText = message || 'Could not sign in. Please try again. If the problem continues, contact your system administrator.';
+      if (status != '2' && transactionId) {
+        // Support uses this to find the entry in the server log.
+        alertText += ' (Reference: ' + transactionId + ')';
+      }
+      await this.showLoginError(alertText);
+    } catch (e) {
+      // Anything unexpected, such as a database error or a success response without its data.
+      console.error('Login failed', e);
+      await this.showLoginError('Could not sign in. Please try again. If the problem continues, contact your system administrator.');
     }
-    // }
+  }
+
+  /** The first thing wrong with the login form, or null when it can be sent. */
+  private loginFormProblem(): string | null {
+    if (this.serverHostFormControl.invalid) {
+      return 'Please enter the server URL.';
+    }
+    if (this.userNameFormControl.hasError('required')) {
+      return 'Please enter your username.';
+    }
+    if (this.userNameFormControl.invalid) {
+      return 'Username must be at least 3 characters.';
+    }
+    if (this.pswdFormControl.hasError('required')) {
+      return 'Please enter your password.';
+    }
+    if (this.pswdFormControl.invalid) {
+      return 'Password must be at least 3 characters.';
+    }
+    return null;
+  }
+
+  /** Close every loader, then explain why the user is still on the login form. */
+  private async showLoginError(message: string) {
+    await this.LoaderService.hide();
+    this.alertService.presentAlert('Alert', message, '');
   }
 
   

@@ -70,6 +70,23 @@ export class CrudOperationsService {
     return res;
   }
 
+  /** The saved server URL, or null when none is saved or storage cannot be read. */
+  private async savedApiUrl() {
+    try {
+      return await this.storage.get( 'apiUrl' );
+    } catch ( e ) {
+      console.error( 'Could not read the saved server URL', e );
+      return null;
+    }
+  }
+
+  /** Rejection for a request made with no saved server URL. Callers show serverMessage. */
+  private noServerUrlError() {
+    return Object.assign( new Error( 'No server URL saved' ), {
+      serverMessage: 'Please enter a valid InteLIS server URL. Contact your InteLIS system administrator for help or guidance'
+    } );
+  }
+
   private gzipPayload(payload: any) {
     const str = JSON.stringify(payload);
     const utf8Data = unescape(encodeURIComponent(str));
@@ -96,24 +113,29 @@ export class CrudOperationsService {
     const loading = await this.loadingCtrl.create( { spinner: 'dots', backdropDismiss: false, mode: 'ios', message: 'Please wait', } );
     await loading.present();
     return new Promise( async ( resolve, reject ) => {
-      const apiURL = await this.storage.get( 'apiUrl' );
-      if ( apiURL ) { this.http.post( apiURL + URL, payload, { headers } ).subscribe( res => {
-            if ( loading ) {
-              loading.dismiss();
-            }
-            resolve( this.adoptRotatedToken( res ) );
-          }, async ( err ) => {
-            if ( loading ) {
-              loading.dismiss();
-            }
-            if ( err.status === 401 ) {
-              this.alertWithSingleButton( 'Error', 'OK', 'Login expired. Please login again', '' );
-              await this.storage.set( 'isLoggedIn', false );
-              this.router.navigate( ['/login'] );
-            }
-            reject( this.withServerMessage( err ) );
-          } );
+      const apiURL = await this.savedApiUrl();
+      if ( !apiURL ) {
+        // Settle the promise, or the caller waits for ever.
+        loading.dismiss();
+        reject( this.noServerUrlError() );
+        return;
       }
+      this.http.post( apiURL + URL, payload, { headers } ).subscribe( res => {
+          if ( loading ) {
+            loading.dismiss();
+          }
+          resolve( this.adoptRotatedToken( res ) );
+        }, async ( err ) => {
+          if ( loading ) {
+            loading.dismiss();
+          }
+          if ( err.status === 401 ) {
+            this.alertWithSingleButton( 'Error', 'OK', 'Login expired. Please login again', '' );
+            await this.storage.set( 'isLoggedIn', false );
+            this.router.navigate( ['/login'] );
+          }
+          reject( this.withServerMessage( err ) );
+        } );
     } );
   }
 
@@ -129,28 +151,29 @@ export class CrudOperationsService {
 
     return new Promise( async ( resolve, reject ) => {
 
-      const apiURL = await this.storage.get( 'apiUrl' );
-      if ( apiURL ) {
-        this.http.post( apiURL + URL, JSON.stringify( credentials ), {
-          headers
-        } )
-          .subscribe( res => {
-            if ( loading ) {
-              loading.dismiss();
-            }
-            resolve( this.adoptRotatedToken( res ) );
-          }, async ( err ) => {
-            if ( loading ) {
-              loading.dismiss();
-            }
-            if ( err.status === 401 ) {
-              this.alertWithSingleButton( 'Error', 'OK', 'Login expired. Please login again', '' );
-              await this.storage.set( 'isLoggedIn', false );
-              this.router.navigate( ['/login'] );
-            }
-            reject( this.withServerMessage( err ) );
-          } );
+      const apiURL = await this.savedApiUrl();
+      if ( !apiURL ) {
+        // Settle the promise, or the caller waits for ever behind its loader.
+        loading.dismiss();
+        reject( this.noServerUrlError() );
+        return;
       }
+      this.http.post( apiURL + URL, JSON.stringify( credentials ), {
+        headers
+      } )
+        .subscribe( res => {
+          if ( loading ) {
+            loading.dismiss();
+          }
+          resolve( this.adoptRotatedToken( res ) );
+        }, ( err ) => {
+          if ( loading ) {
+            loading.dismiss();
+          }
+          // No "Login expired" handling here: this request carries no token, so a 401 can only
+          // come from something in front of the server, and the caller shows its own message.
+          reject( this.withServerMessage( err ) );
+        } );
     } );
   }
 
@@ -169,36 +192,42 @@ export class CrudOperationsService {
     }
  
     return new Promise( async ( resolve, reject ) => {
-      const apiURL = await this.storage.get( 'apiUrl' );
-      if ( apiURL ) {
-        this.http.post( apiURL + URL, payload, {headers} ).subscribe( res => {resolve( this.adoptRotatedToken( res ) );}, async ( err ) => {
-            if ( err.status === 401 ) {
-              this.alertWithSingleButton( 'Error', 'OK', 'Login expired. Please login again', '' );
-              await this.storage.set( 'isLoggedIn', false );
-              this.router.navigate( ['/login'] );
-            }
-            reject( this.withServerMessage( err ) );
-          } );
+      const apiURL = await this.savedApiUrl();
+      if ( !apiURL ) {
+        // Settle the promise, or the caller waits for ever.
+        reject( this.noServerUrlError() );
+        return;
       }
+      this.http.post( apiURL + URL, payload, {headers} ).subscribe( res => {resolve( this.adoptRotatedToken( res ) );}, async ( err ) => {
+          if ( err.status === 401 ) {
+            this.alertWithSingleButton( 'Error', 'OK', 'Login expired. Please login again', '' );
+            await this.storage.set( 'isLoggedIn', false );
+            this.router.navigate( ['/login'] );
+          }
+          reject( this.withServerMessage( err ) );
+        } );
     } );
   }
 
   getData( URL ) {
     return new Promise( async ( resolve, reject ) => {
-      const apiURL = await this.storage.get( 'apiUrl' );
-      if ( apiURL ) {
-        this.http.get( apiURL + URL )
-          .subscribe( res => {
-            resolve( this.adoptRotatedToken( res ) );
-          }, async ( err ) => {
-            if ( err.status === 401 ) {
-              this.alertWithSingleButton( 'Error', 'OK', 'Login expired. Please login again', '' );
-              await this.storage.set( 'isLoggedIn', false );
-              this.router.navigate( ['/login'] );
-            }
-            reject( this.withServerMessage( err ) );
-          } );
+      const apiURL = await this.savedApiUrl();
+      if ( !apiURL ) {
+        // Settle the promise, or the caller waits for ever.
+        reject( this.noServerUrlError() );
+        return;
       }
+      this.http.get( apiURL + URL )
+        .subscribe( res => {
+          resolve( this.adoptRotatedToken( res ) );
+        }, async ( err ) => {
+          if ( err.status === 401 ) {
+            this.alertWithSingleButton( 'Error', 'OK', 'Login expired. Please login again', '' );
+            await this.storage.set( 'isLoggedIn', false );
+            this.router.navigate( ['/login'] );
+          }
+          reject( this.withServerMessage( err ) );
+        } );
     } );
   }
 
@@ -210,26 +239,30 @@ export class CrudOperationsService {
     } );
     await loading.present();
     return new Promise( async ( resolve, reject ) => {
-      const apiURL = await this.storage.get( 'apiUrl' );
-      if ( apiURL ) {
-        this.http.get( apiURL + URL + PARAMS )
-          .subscribe( res => {
-            if ( loading ) {
-              loading.dismiss();
-            }
-            resolve( this.adoptRotatedToken( res ) );
-          }, async ( err ) => {
-            if ( loading ) {
-              loading.dismiss();
-            }
-            if ( err.status === 401 ) {
-              this.alertWithSingleButton( 'Error', 'OK', 'Login expired. Please login again', '' );
-              await this.storage.set( 'isLoggedIn', false );
-              this.router.navigate( ['/login'] );
-            }
-            reject( this.withServerMessage( err ) );
-          } );
+      const apiURL = await this.savedApiUrl();
+      if ( !apiURL ) {
+        // Settle the promise, or the caller waits for ever.
+        loading.dismiss();
+        reject( this.noServerUrlError() );
+        return;
       }
+      this.http.get( apiURL + URL + PARAMS )
+        .subscribe( res => {
+          if ( loading ) {
+            loading.dismiss();
+          }
+          resolve( this.adoptRotatedToken( res ) );
+        }, async ( err ) => {
+          if ( loading ) {
+            loading.dismiss();
+          }
+          if ( err.status === 401 ) {
+            this.alertWithSingleButton( 'Error', 'OK', 'Login expired. Please login again', '' );
+            await this.storage.set( 'isLoggedIn', false );
+            this.router.navigate( ['/login'] );
+          }
+          reject( this.withServerMessage( err ) );
+        } );
     } );
   }
 
