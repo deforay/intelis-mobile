@@ -1046,3 +1046,72 @@ test('a dispatch date counts only when there is a result to dispatch', () => {
   assert.equal(dispatched({ isSampleRejected: 'yes' }), '2026-12-23 10:00');
   assert.equal(dispatched({ result: null, isSampleRejected: null }), '');
 });
+
+test('an opened app and Sync Now get new lists, after the samples and the results', async t => {
+  const db = await signedIn();
+  await savePin(db, '2580');
+  let clock = DECEMBER.getTime();
+  const tablet = { ...tabletOf(db), now: () => clock };
+  let ownLabId;
+  const calls = server(t, (path, body) => path.includes('init') ? { ...lists, data: { ...lists.data, ownLabId } } : path.includes('save') ? accept(body) : { data: [] });
+  const paths = async work => { calls.length = 0; await work(); return calls.map(call => call.path.split('/').at(-1)); };
+  const all = ['get-request.php', 'fetch-results.php', 'init.php'];
+  await sync(tablet);
+
+  clock += RECENT_MS;
+  assert.equal((await paths(() => autoSync(tablet))).includes('init.php'), false, 'the timer does not need them');
+  ownLabId = 10;
+  assert.deepEqual((await paths(() => autoSync(tablet, { opened: true }))).filter(path => path !== 'fetch-results.php'), ['get-request.php', 'init.php']);
+  assert.equal((await readReference(db, URL_A)).ownLabId, '10');
+  assert.deepEqual(await paths(() => autoSync(tablet, { opened: true })), [], 'opened again at once');
+
+  clock += 60_000;
+  await addSample(db, newSample());
+  assert.deepEqual(await paths(() => sync(tablet)), ['save-request.php', ...all]);
+  clock += 60_000;
+  await addSample(db, newSample());
+  assert.equal((await paths(() => sync(tablet, { results: false }))).includes('init.php'), false, 'a sign-out');
+});
+
+test('Sync Now gets new lists also when it joins an automatic sync', async t => {
+  const db = await signedIn();
+  await savePin(db, '2580');
+  let clock = DECEMBER.getTime();
+  const tablet = { ...tabletOf(db), now: () => clock };
+  let user = null;
+  const calls = server(t, path => {
+    if (path.includes('get-request') && clock > DECEMBER.getTime()) user ??= sync(tablet);
+    return path.includes('init') ? lists : { data: [] };
+  });
+  await sync(tablet);
+  clock += RECENT_MS;
+  calls.length = 0;
+  await autoSync(tablet);
+  await user;
+  assert.equal(calls.filter(call => call.path.includes('init')).length, 1);
+});
+
+test('InteLIS sends the lists again only when they changed, or for another version of the app', async t => {
+  const db = await signedIn();
+  let clock = DECEMBER.getTime();
+  let appVersion = '3.0.0';
+  let version = 'a';
+  const lab = () => ({ value: 10, show: `Lab ${version}`, test_type: 'vl' });
+  const calls = server(t, (_path, body) => ({ status: 1, data: body.listsVersion === version
+    ? { phoneId: 23, listsUnchanged: true, listsVersion: version }
+    : { ...lists.data, testingLabsList: [lab()], ownLabId: 10, listsVersion: version } }));
+  const update = async () => {
+    clock += 60_000;
+    await updateLists({ ...tabletOf(db), device: { ...tabletOf(db).device, appVersion }, now: () => clock }, undefined, 1);
+    const { lists: { vlLabs }, fetchedAt, ownLabId } = await readReference(db, URL_A);
+    assert.deepEqual([fetchedAt, ownLabId], [clock, '10']);
+    return [calls.at(-1).body.listsVersion, vlLabs[0].label];
+  };
+  assert.deepEqual(await update(), [undefined, 'Lab a']);
+  assert.ok(calls[0].body.lists.includes('facilitiesList') && !calls[0].body.lists.includes('districtList'));
+  assert.deepEqual(await update(), ['a', 'Lab a']);
+  version = 'b';
+  assert.deepEqual(await update(), ['a', 'Lab b']);
+  appVersion = '3.0.1';
+  assert.deepEqual(await update(), [undefined, 'Lab b']);
+});

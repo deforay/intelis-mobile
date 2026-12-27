@@ -4,7 +4,7 @@ import { pagesOf } from '../forms/index.ts';
 import { fromOldDate } from '../forms/shared/dates.ts';
 import type { Choice } from '../forms/shared/types.ts';
 import { callServer, ServerError, type Answer, type Device } from '../server/client.ts';
-import { readReference, saveReference, type Reference } from '../server/reference.ts';
+import { keepReference, LISTS_USED, readReference, saveReference, type Reference } from '../server/reference.ts';
 import { TabletBlocked, saysBlocked, tellBlocked } from '../session/blocked.ts';
 import { uses } from '../session/may.ts';
 import { clearTablet, readSession } from '../session/session.ts';
@@ -19,7 +19,10 @@ import { samplesOf, TESTS, type Test } from './tests.ts';
 const BATCH = 5;
 /** InteLIS gives this many samples in one answer, unless asked for more. */
 const PAGE = 100;
-const LISTS_FRESH_MS = 24 * 60 * 60_000;
+/** Without a user who opens the app, lists that are a day old are new enough. */
+export const LISTS_FRESH_MS = 24 * 60 * 60_000;
+/** For a user who asks for a sync. The lists that the same sync got a moment ago are new enough. */
+const JUST_NOW_MS = 60_000;
 
 // result-version: InteLIS keeps a newer result of the lab when this tablet has an older one.
 // request-form-fields: InteLIS stores the fields that its older versions did not take from the app.
@@ -113,23 +116,31 @@ async function obeyBlock(tablet: Tablet, session: Session): Promise<void> {
   tellBlocked();
 }
 
-/** Downloads the lists for the forms, and the number of this tablet. Once a day is enough. */
-export async function updateLists(tablet: Tablet, forSession?: Session): Promise<void> {
+/**
+ * Downloads the lists for the forms, and the number of this tablet, unless the saved ones are newer than `freshMs`.
+ * InteLIS sends the lists only when they changed.
+ */
+export async function updateLists(tablet: Tablet, forSession?: Session, freshMs = LISTS_FRESH_MS): Promise<void> {
   const { db } = tablet;
   const session = forSession ?? await signedIn(db);
   const saved = await readReference(db, session.url);
-  if (saved && Math.abs(tablet.now() - saved.fetchedAt) < LISTS_FRESH_MS) {
+  if (saved && Math.abs(tablet.now() - saved.fetchedAt) < freshMs) {
     return;
   }
   const answer = await call(tablet, session, '/api/v1.1/init.php', {
     installationId: await installationId(db, tablet.device.deviceId, tablet.random),
+    lists: LISTS_USED,
+    ...(saved?.version && saved.appVersion === tablet.device.appVersion ? { listsVersion: saved.version } : {}),
   });
   if (String(answer.status) !== '1' || !answer.data) {
     throw new Error('InteLIS did not send its lists.');
   }
   await saveFor(db, session, async () => {
     await saveTabletId(db, answer.data.phoneId, session.url);
-    const { lists, userNames } = await saveReference(db, session.url, answer.data, tablet.now());
+    if (saved && answer.data.listsUnchanged === true) {
+      return keepReference(db, saved, tablet.now());
+    }
+    const { lists, userNames } = await saveReference(db, session.url, answer.data, tablet.now(), tablet.device.appVersion);
     const has = (list: Choice[]) => (id: string, name: string) => name !== '' && list.some(one => one.value === id && one.label === name.trim());
     await claimOldSamples(db, session.url, {
       user: id => id === session.userId || id in userNames, clinic: has(lists.facilities), lab: has([...lists.vlLabs, ...lists.eidLabs]),
@@ -334,22 +345,24 @@ async function codesOf(db: Db, session: Session, keep: (sample: Sample, decided:
   return samples.filter(one => keep(one, pagesOf[one.test].isDecided(one.values))).map(one => one.appSampleCode);
 }
 
-interface Running { session: Session; results: boolean; work: Promise<Synced> }
+interface Running { session: Session; results: boolean; listsFreshMs: number; work: Promise<Synced> }
 const running = new WeakMap<Db, Running>();
 
 /**
  * Updates the lists, sends the samples of the signed-in user, then gets requests and results. A second call of this user joins the first.
+ * Lists older than a day come first. Newer ones wait until the samples and the results are through: they are big.
  * Reading a result tells InteLIS that the clinic has it, so a sign-out, which clears the tablet, sends only.
  */
-export async function sync(tablet: Tablet, { results: withResults = true } = {}): Promise<Synced> {
+export async function sync(tablet: Tablet, { results: withResults = true, listsFreshMs = JUST_NOW_MS } = {}): Promise<Synced> {
   const session = await signedIn(tablet.db);
   const now = running.get(tablet.db);
   if (now && isSame(now.session, session)) {
     // It goes on for the sign-out, so it must not read results any more.
     now.results &&= withResults;
+    now.listsFreshMs = Math.min(now.listsFreshMs, listsFreshMs);
     return now.work;
   }
-  const mine: Running = { session, results: withResults, work: Promise.resolve({ sent: 0, refused: [], results: 0 }) };
+  const mine: Running = { session, results: withResults, listsFreshMs, work: Promise.resolve({ sent: 0, refused: [], results: 0 }) };
   mine.work = working(async () => {
     // A sync of the user before stops at its next call.
     await now?.work.catch(() => undefined);
@@ -364,7 +377,10 @@ export async function sync(tablet: Tablet, { results: withResults = true } = {})
     let resultProblem: unknown = null;
     if (mine.results) {
       const waiting = await codesOf(tablet.db, session, (_sample, decided) => !decided);
-      resultProblem = await fetchRequests(tablet, session).then(() => fetchResults(tablet, session, () => mine.results)).then(() => null, error => error);
+      resultProblem = await fetchRequests(tablet, session)
+        .then(() => fetchResults(tablet, session, () => mine.results))
+        .then(() => mine.results && listProblem === null ? updateLists(tablet, session, mine.listsFreshMs) : undefined)
+        .then(() => null, error => error);
       results = (await codesOf(tablet.db, session, (sample, decided) => decided && !sample.unsent)).filter(code => waiting.includes(code)).length;
     }
     const problem = listProblem ?? resultProblem;

@@ -9,7 +9,16 @@ export interface Reference {
   url: string; fetchedAt: number; lists: Lists; userNames: Record<string, string>;
   /** The lab that the user works for. Empty for a clinic, for a user of all labs, and from an older InteLIS. */
   ownLabId?: string;
+  /** InteLIS sends no lists when it still has this version. An older InteLIS gives none. */
+  version?: string;
+  /** Another version of the app can read more from the same lists. */
+  appVersion?: string;
 }
+
+/** What `toLists` reads. InteLIS sends only these. */
+export const LISTS_USED = [
+  'facilitiesList', 'testingLabsList', 'userList', 'labTechniciansList', 'implementingPartnerList', 'fundingSourceList', 'vl', 'eid',
+];
 
 /** The lists of this server, or null. */
 export async function readReference(db: Db, url: string): Promise<Reference | null> {
@@ -17,9 +26,11 @@ export async function readReference(db: Db, url: string): Promise<Reference | nu
   return saved?.url === url ? saved : null;
 }
 
-/** Keeps the lists that the forms use. The answer of init.php has much more. */
-export async function saveReference(db: Db, url: string, data: Answer, now: number): Promise<Reference> {
-  const reference = { url, fetchedAt: now, ownLabId: data.ownLabId ? String(data.ownLabId) : '', ...toLists(data) };
+/** Keeps the lists that the forms use. An older InteLIS sends much more. */
+export async function saveReference(db: Db, url: string, data: Answer, now: number, appVersion?: string): Promise<Reference> {
+  const reference = {
+    url, fetchedAt: now, ownLabId: data.ownLabId ? String(data.ownLabId) : '', version: data.listsVersion, appVersion, ...toLists(data),
+  };
   await saveSetting(db, NAME, reference);
   return reference;
 }
@@ -34,6 +45,11 @@ export function listsFor({ lists, ownLabId }: Pick<Reference, 'lists' | 'ownLabI
   );
   return { ...lists, vlLabs: own(lists.vlLabs), eidLabs: own(lists.eidLabs) };
 }
+
+/** The saved lists are still those of InteLIS. */
+export const keepReference = (db: Db, reference: Reference, now: number): Promise<void> => (
+  saveSetting(db, NAME, { ...reference, fetchedAt: now })
+);
 
 const choice = (value: unknown, label: unknown, more: Partial<Choice> = {}): Choice => (
   { value: String(value), label: String(label ?? '').trim(), ...more }

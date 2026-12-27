@@ -19,11 +19,11 @@ export function AutoSync({ db }: { db: Db }) {
   const { tell } = useMessages();
   useEffect(() => {
     let isRunning = false;
-    let again = false;
+    let again: { opened: boolean } | null = null;
     let isOpen = true;
-    const run = async (options?: { start: boolean }) => {
+    const run = async (options: { start?: boolean; opened: boolean } = { opened: false }) => {
       if (isRunning) {
-        again = true;
+        again = { opened: options.opened || again?.opened === true };
         return;
       }
       isRunning = true;
@@ -37,14 +37,15 @@ export function AutoSync({ db }: { db: Db }) {
         tell(`${synced.results} new ${synced.results === 1 ? 'result' : 'results'}.`);
       }
       if (again) {
-        again = false;
-        run();
+        const next = again;
+        again = null;
+        run(next);
       }
     };
     forgetExpired();
     start = () => { run(); };
-    run({ start: true });
-    const active = AppState.addEventListener('change', next => { if (next === 'active') run(); });
+    run({ start: true, opened: true });
+    const active = AppState.addEventListener('change', next => { if (next === 'active') run({ opened: true }); });
     // The network of a lab can reach InteLIS without the internet, so any connection counts.
     const network = Network.addNetworkStateListener(({ isConnected }) => { if (isConnected) run(); });
     const timer = setInterval(() => { run(); }, EVERY_MS);
