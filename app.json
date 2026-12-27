@@ -11,7 +11,7 @@
     ],
     "android": {
       "package": "com.deforay.vlsm",
-      "versionCode": 30000,
+      "versionCode": 30001,
       "blockedPermissions": [
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_EXTERNAL_STORAGE",

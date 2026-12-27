@@ -195,7 +195,7 @@ function DateInput({ field, label, value, error, onChange }: Labelled) {
       />
       {open && (
         <DateSheet
-          title={field.label} value={value} withTime={withTime} onClose={() => setOpen(false)}
+          title={field.label} value={value} withTime={withTime} yearFirst={field.key === 'patientDob'} onClose={() => setOpen(false)}
           onPick={picked => { setOpen(false); onChange(picked); }}
         />
       )}

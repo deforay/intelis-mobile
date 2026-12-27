@@ -13,8 +13,8 @@ const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 const two = (number: number) => String(number).padStart(2, '0');
 
 /** A calendar, with the time below it if the answer needs one. It never offers a day in the future. */
-export function DateSheet({ title, value, withTime, onPick, onClose }: {
-  title: string; value: string; withTime: boolean; onPick: (value: string) => void; onClose: () => void;
+export function DateSheet({ title, value, withTime, yearFirst, onPick, onClose }: {
+  title: string; value: string; withTime: boolean; yearFirst: boolean; onPick: (value: string) => void; onClose: () => void;
 }) {
   const now = new Date();
   const today = toDay(now);
@@ -24,7 +24,7 @@ export function DateSheet({ title, value, withTime, onPick, onClose }: {
   const [minute, setMinute] = useState(start.getMinutes());
   const [timesSet, setTimesSet] = useState(0);
   const [shown, setShown] = useState({ year: start.getFullYear(), month: start.getMonth() });
-  const [view, setView] = useState<'days' | 'years' | 'months'>('days');
+  const [view, setView] = useState<'days' | 'years' | 'months'>(yearFirst && !value ? 'years' : 'days');
 
   const move = (by: number) => {
     const next = new Date(shown.year, shown.month + by, 1);
@@ -69,15 +69,16 @@ export function DateSheet({ title, value, withTime, onPick, onClose }: {
           </View>
 
           <View style={styles.month}>
-            <Pressable
-              accessibilityRole="button" accessibilityLabel="Choose Year and Month" style={styles.monthName}
-              onPress={() => setView(view === 'days' ? 'years' : 'days')}
-            >
-              <Text style={{ fontFamily: fonts.bold, fontSize: 16 }}>
-                {view === 'months' ? shown.year : `${MONTH_NAMES[shown.month]} ${shown.year}`}
-              </Text>
-              <Icon name={view === 'days' ? 'down' : 'up'} size={18} color={colours.primary} />
-            </Pressable>
+            <View style={styles.pickers}>
+              <Picker
+                label="Month" value={MONTH_NAMES[shown.month]} open={view === 'months'}
+                onPress={() => setView(view === 'months' ? 'days' : 'months')}
+              />
+              <Picker
+                label="Year" value={String(shown.year)} open={view === 'years'}
+                onPress={() => setView(view === 'years' ? 'days' : 'years')}
+              />
+            </View>
             {view === 'days' && (
               <>
                 <Arrow label="Previous Month" icon="previous" disabled={isFirstMonth} onPress={() => move(-1)} />
@@ -139,6 +140,19 @@ export function DateSheet({ title, value, withTime, onPick, onClose }: {
         </SafeAreaView>
       </SafeAreaProvider>
     </Modal>
+  );
+}
+
+/** Looks like a list to open, so that nobody has to turn the pages back to 1990. */
+function Picker({ label, value, open, onPress }: { label: string; value: string; open: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} accessibilityState={{ expanded: open }} onPress={onPress}
+      style={[styles.picker, open && styles.pickerOpen]}
+    >
+      <Text style={{ fontFamily: fonts.medium, fontSize: 16 }}>{value}</Text>
+      <Icon name={open ? 'up' : 'down'} size={18} color={colours.primary} />
+    </Pressable>
   );
 }
 
@@ -249,8 +263,13 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', paddingTop: space.small },
   title: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colours.textMuted },
   square: { width: touch, height: touch, alignItems: 'center', justifyContent: 'center' },
-  month: { flexDirection: 'row', alignItems: 'center' },
-  monthName: { flex: 1, minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  month: { flexDirection: 'row', alignItems: 'center', paddingBottom: space.small },
+  pickers: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.small },
+  picker: {
+    minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderWidth: 1,
+    borderColor: colours.border, borderRadius: 10,
+  },
+  pickerOpen: { borderColor: colours.primary, backgroundColor: colours.primarySoft },
   // Six weeks and the names of the days, so that the sheet does not jump from month to month.
   area: { height: DAY * 6 + 28 },
   week: { flexDirection: 'row' },
