@@ -5,7 +5,7 @@ import { search, searchable } from '../forms/shared/search';
 import type { Choice } from '../forms/shared/types';
 import { Icon } from './icon';
 import { Text } from './parts';
-import { colours, fonts, space, touch } from './theme';
+import { colours, corner, fonts, space, touch } from './theme';
 
 const SEARCH_FROM = 8;
 /** From here the list does not fit on the page, so the keyboard opens at once. */
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   close: { width: touch + 8, height: touch + 8, alignItems: 'center', justifyContent: 'center' },
   search: {
     flexDirection: 'row', alignItems: 'center', minHeight: touch, marginHorizontal: space.medium, marginBottom: space.small,
-    paddingLeft: 12, borderWidth: 1, borderColor: colours.border, borderRadius: 10,
+    paddingLeft: 12, borderWidth: 1, borderColor: colours.border, borderRadius: corner,
   },
   input: { flex: 1, minHeight: touch, paddingHorizontal: 10, fontFamily: fonts.regular, fontSize: 16, color: colours.text },
   clear: { width: touch, height: touch, alignItems: 'center', justifyContent: 'center' },

@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Modal, Pressable, StyleSheet, View } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './icon';
 import { Button, Text } from './parts';
-import { colours, fonts, space } from './theme';
+import { colours, corner, fonts, space } from './theme';
 
 interface Question {
   title: string;
@@ -123,7 +123,7 @@ function ToastView({ toast, onGone }: { toast: Toast; onGone: () => void }) {
 const styles = StyleSheet.create({
   shade: { flex: 1, justifyContent: 'center', padding: space.large, backgroundColor: 'rgba(16, 24, 40, 0.55)' },
   dialog: {
-    width: '100%', maxWidth: 420, alignSelf: 'center', alignItems: 'center', padding: space.large, borderRadius: 20,
+    width: '100%', maxWidth: 420, alignSelf: 'center', alignItems: 'center', padding: space.large, borderRadius: corner * 2,
     backgroundColor: colours.surface, elevation: 8,
   },
   badge: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   text: { marginTop: 6, marginBottom: 20, textAlign: 'center', color: colours.textMuted },
   buttons: { flexDirection: 'row', gap: 12 },
   toast: {
-    position: 'absolute', left: space.medium, right: space.medium, borderRadius: 12, backgroundColor: colours.toast, elevation: 6,
+    position: 'absolute', left: space.medium, right: space.medium, borderRadius: corner, backgroundColor: colours.toast, elevation: 6,
   },
   toastRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: space.medium, paddingVertical: 14 },
 });

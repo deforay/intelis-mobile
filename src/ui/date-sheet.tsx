@@ -5,7 +5,7 @@ import { isBefore, type Earliest } from '../forms/shared/engine';
 import { MONTH_NAMES, monthGrid, readable, toDate, toDay, toMinute, WEEK_DAYS } from '../forms/shared/dates';
 import { Icon } from './icon';
 import { Button, Text } from './parts';
-import { colours, fonts, space, touch } from './theme';
+import { colours, corner, fonts, space, touch } from './theme';
 
 const OLDEST_YEAR = 1900;
 const YEARS_IN_ROW = 4;
@@ -280,7 +280,7 @@ const DAY = 44;
 const styles = StyleSheet.create({
   shade: { flex: 1, backgroundColor: 'rgba(16, 24, 40, 0.45)' },
   sheet: {
-    backgroundColor: colours.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: space.medium,
+    backgroundColor: colours.surface, borderTopLeftRadius: corner * 2, borderTopRightRadius: corner * 2, paddingHorizontal: space.medium,
     paddingBottom: space.medium, width: '100%', maxWidth: 480, alignSelf: 'center',
   },
   bar: { flexDirection: 'row', alignItems: 'center', paddingTop: space.small },
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
   pickers: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.small },
   picker: {
     minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderWidth: 1,
-    borderColor: colours.border, borderRadius: 10,
+    borderColor: colours.border, borderRadius: corner,
   },
   pickerOpen: { borderColor: colours.primary, backgroundColor: colours.primarySoft },
   // Six weeks and the names of the days, so that the sheet does not jump from month to month.
@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
   chosenText: { color: colours.surface, fontFamily: fonts.bold },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { height: CELL, alignItems: 'center', justifyContent: 'center' },
-  pill: { minWidth: 64, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  pill: { minWidth: 64, height: 40, borderRadius: corner, alignItems: 'center', justifyContent: 'center' },
   time: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.small, borderTopWidth: 1,
     borderTopColor: colours.border, paddingTop: space.small,
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
   timeLabel: { flex: 1, fontFamily: fonts.medium, fontSize: 16 },
   colon: { fontFamily: fonts.bold, fontSize: 20 },
   wheel: { width: 80, height: ROW * 3 },
-  window: { position: 'absolute', top: ROW, left: 0, right: 0, height: ROW, borderRadius: 10, backgroundColor: colours.primarySoft },
+  window: { position: 'absolute', top: ROW, left: 0, right: 0, height: ROW, borderRadius: corner, backgroundColor: colours.primarySoft },
   wheelRow: { height: ROW, alignItems: 'center', justifyContent: 'center' },
   wheelText: { fontSize: 18, lineHeight: 26, color: colours.textMuted },
   wheelChosen: { color: colours.primary, fontFamily: fonts.bold, fontSize: 20 },

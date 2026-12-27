@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon, type IconName } from './icon';
 import { Text } from './parts';
-import { colours, fonts, space, touch } from './theme';
+import { colours, corner, fonts, space, touch } from './theme';
 
 /** A page to open, as one line of a card. `count` says how much waits there. */
 export function MenuRow({ icon, label, count = 0, onPress }: { icon: IconName; label: string; count?: number; onPress: () => void }) {
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   count: { fontFamily: fonts.medium, color: colours.textMuted },
   small: {
     minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 12, paddingRight: 16,
-    borderRadius: 20, backgroundColor: colours.primary,
+    borderRadius: corner, backgroundColor: colours.primary,
   },
   text: { minHeight: touch, justifyContent: 'center' },
   line: { height: StyleSheet.hairlineWidth, marginLeft: space.medium, backgroundColor: colours.border },

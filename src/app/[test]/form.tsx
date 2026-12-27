@@ -257,22 +257,24 @@ function Answers({ test, form, mode, loaded }: { test: Test; form: Form; mode: M
     <Page title={TITLES[mode](pagesOf[test].name)} onBack={leave}>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
-          {sample && <Text style={{ color: colours.textMuted }}>{sample.sampleCode || sample.appSampleCode}</Text>}
-          {sample?.refusedReason ? <Notice>InteLIS did not accept this request: {sample.refusedReason}</Notice> : null}
-          {sample?.refusedReason && sample.serverId && mode !== 'view' ? (
-            <Button quiet label="Discard My Changes" onPress={discard} busy={saving} />
-          ) : null}
-          {loaded.fromDraft && <Notice tone="warning">These answers are not saved yet. Continue where you stopped.</Notice>}
-          {problem && <Notice>{problem}</Notice>}
-          {mode === 'view' && sample?.resultStatus === ACCEPTED && (
-            <Notice tone="warning">The result is approved. InteLIS takes no more changes to this sample from the app.</Notice>
-          )}
-          {mode === 'view' && sample && opensReportOf(session, sample) && (
-            <Button
-              outlined icon="report" label="View Report"
-              onPress={() => router.push({ pathname: '/[test]/report', params: { test, code: sample.appSampleCode } })}
-            />
-          )}
+          <View style={styles.top}>
+            {sample && <Text style={{ color: colours.textMuted }}>{sample.sampleCode || sample.appSampleCode}</Text>}
+            {sample?.refusedReason ? <Notice>InteLIS did not accept this request: {sample.refusedReason}</Notice> : null}
+            {sample?.refusedReason && sample.serverId && mode !== 'view' ? (
+              <Button quiet label="Discard My Changes" onPress={discard} busy={saving} />
+            ) : null}
+            {loaded.fromDraft && <Notice tone="warning">These answers are not saved yet. Continue where you stopped.</Notice>}
+            {problem && <Notice>{problem}</Notice>}
+            {mode === 'view' && sample?.resultStatus === ACCEPTED && (
+              <Notice tone="warning">The result is approved. InteLIS takes no more changes to this sample from the app.</Notice>
+            )}
+            {mode === 'view' && sample && opensReportOf(session, sample) && (
+              <Button
+                outlined icon="report" label="View Report"
+                onPress={() => router.push({ pathname: '/[test]/report', params: { test, code: sample.appSampleCode } })}
+              />
+            )}
+          </View>
           {sections.map((section, index) => {
             const isOpen = mode === 'view' || index === open;
             const isLast = index === sections.length - 1;
@@ -284,13 +286,13 @@ function Answers({ test, form, mode, loaded }: { test: Test; form: Form; mode: M
             return (
               <View
                 key={section.title} onLayout={event => placed(index, event.nativeEvent.layout.y)}
-                style={[styles.section, wrong && !isOpen && { borderColor: colours.danger }]}
+                style={styles.section}
               >
                 <Pressable
                   accessibilityRole="button" accessibilityState={{ expanded: isOpen }} accessibilityLabel={section.title}
                   disabled={mode === 'view'} onPress={() => isOpen ? setOpen(-1) : show(index)} style={styles.heading}
                 >
-                  <Text style={styles.headingText}>{section.title}</Text>
+                  <Text style={[styles.headingText, wrong && !isOpen && { color: colours.danger }]}>{section.title}</Text>
                   {done && <Icon name="done" filled size={20} color={colours.primary} />}
                   {mode !== 'view' && <Icon name={isOpen ? 'up' : 'down'} size={20} color={colours.textMuted} />}
                 </Pressable>
@@ -317,7 +319,9 @@ function Answers({ test, form, mode, loaded }: { test: Test; form: Form; mode: M
               </View>
             );
           })}
-          {mode !== 'view' && <Button label={sample ? 'Update' : 'Save'} onPress={save} busy={saving} />}
+          {mode !== 'view' && (
+            <View style={styles.save}><Button label={sample ? 'Update' : 'Save'} onPress={save} busy={saving} /></View>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </Page>
@@ -325,8 +329,11 @@ function Answers({ test, form, mode, loaded }: { test: Test; form: Form; mode: M
 }
 
 const styles = StyleSheet.create({
-  page: { padding: space.medium, paddingTop: space.small, gap: 12 },
-  section: { backgroundColor: colours.surface, borderRadius: 12, borderWidth: 1, borderColor: colours.border },
+  page: { paddingBottom: space.medium },
+  top: { paddingHorizontal: space.medium, paddingBottom: space.small, gap: space.small },
+  save: { padding: space.medium },
+  // From side to side, so that the answers have the whole width.
+  section: { backgroundColor: colours.surface, borderBottomWidth: 1, borderColor: colours.border },
   heading: { minHeight: touch + 4, flexDirection: 'row', alignItems: 'center', gap: space.small, paddingHorizontal: space.medium },
   headingText: { flex: 1, fontFamily: fonts.bold, fontSize: 16 },
   fields: { paddingHorizontal: space.medium, paddingBottom: space.medium },

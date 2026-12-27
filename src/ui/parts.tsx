@@ -1,10 +1,10 @@
-import type { ReactNode, Ref } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator, Pressable, StyleSheet, Text as PlainText, TextInput, View,
   type TextInputInstance, type TextInputProps, type TextProps, type ViewProps,
 } from 'react-native';
 import { Icon, type IconName } from './icon';
-import { colours, fonts, space, touch } from './theme';
+import { colours, corner, fonts, space, touch } from './theme';
 
 export function Text({ style, ...props }: TextProps) {
   return <PlainText {...props} style={[styles.text, style]} />;
@@ -68,6 +68,31 @@ export function TextField({ label, error, icon, onIconPress, iconLabel, inputRef
   );
 }
 
+/** A typed answer of a long form. Its label is inside the box: large while the box is empty, small above the answer. */
+export function FormField({ label, value, error, ...input }: TextInputProps & { label: string; value: string; error?: string }) {
+  const [typing, setTyping] = useState(false);
+  const isEmpty = value === '' && !typing;
+  return (
+    <View style={{ marginBottom: 12 }}>
+      <View style={[formBox.box, typing && { borderColor: colours.primary }, error !== undefined && { borderColor: colours.danger }]}>
+        <View style={{ flex: 1 }}>
+          <Text importantForAccessibility="no" style={[formBox.label, isEmpty && { opacity: 0 }]}>{label}</Text>
+          <TextInput
+            accessibilityLabel={label} accessibilityHint={error} {...input} value={value}
+            onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} style={formBox.input}
+          />
+          {isEmpty && (
+            <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={formBox.empty}>
+              <Text style={formBox.emptyLabel}>{label}</Text>
+            </View>
+          )}
+        </View>
+      </View>
+      {error !== undefined && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
+    </View>
+  );
+}
+
 export function Notice({ children, tone = 'danger', action }: {
   children: ReactNode; tone?: 'danger' | 'warning'; action?: { label: string; onPress: () => void; busy?: boolean };
 }) {
@@ -95,9 +120,9 @@ export function Notice({ children, tone = 'danger', action }: {
 const styles = StyleSheet.create({
   text: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colours.text },
   title: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 32 },
-  card: { backgroundColor: colours.surface, borderRadius: 16, padding: space.medium + 4, elevation: 1 },
+  card: { backgroundColor: colours.surface, borderRadius: corner, padding: space.medium + 4, elevation: 1 },
   button: {
-    minHeight: touch, borderRadius: 10, backgroundColor: colours.primary, flexDirection: 'row',
+    minHeight: touch, borderRadius: corner, backgroundColor: colours.primary, flexDirection: 'row',
     gap: space.small, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.medium,
   },
   buttonQuiet: { backgroundColor: 'transparent' },
@@ -106,7 +131,7 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.medium, fontSize: 14, marginBottom: 6 },
   box: {
     flexDirection: 'row', alignItems: 'center', minHeight: touch, borderWidth: 1, borderColor: colours.border,
-    borderRadius: 10, backgroundColor: colours.surface,
+    borderRadius: corner, backgroundColor: colours.surface,
   },
   input: {
     flex: 1, minHeight: touch, paddingHorizontal: 12, fontFamily: fonts.regular, fontSize: 16, color: colours.text,
@@ -114,5 +139,14 @@ const styles = StyleSheet.create({
   icon: { width: touch, height: touch, alignItems: 'center', justifyContent: 'center' },
   error: { color: colours.danger, fontSize: 13, marginTop: 4 },
   noticeAction: { minHeight: touch, marginBottom: -12, justifyContent: 'center' },
-  notice: { flexDirection: 'row', gap: 10, borderRadius: 10, padding: 12, marginBottom: space.medium },
+  notice: { flexDirection: 'row', gap: 10, borderRadius: corner, padding: 12, marginBottom: space.medium },
+});
+
+/** The look of one answer in a long form: a line, not a box. */
+export const formBox = StyleSheet.create({
+  box: { flexDirection: 'row', alignItems: 'center', minHeight: 56, borderBottomWidth: 1, borderColor: colours.line },
+  label: { fontSize: 13, lineHeight: 18, color: colours.textMuted, paddingTop: 6 },
+  input: { minHeight: 30, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 6, fontFamily: fonts.regular, fontSize: 16, color: colours.text },
+  empty: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'center' },
+  emptyLabel: { fontSize: 16, color: colours.label },
 });

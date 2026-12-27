@@ -5,9 +5,15 @@ export const colours = {
   primarySoft: '#e8f1fa',
   background: '#f5f7fa',
   surface: '#ffffff',
+  /** The name of a field. Dark enough that an empty field does not look closed. */
+  label: '#344054',
   text: '#1d2939',
   textMuted: '#667085',
   border: '#d0d5dd',
+  /** The line that an answer stands on. */
+  line: '#98a2b3',
+  /** The back of a switch. */
+  track: '#e4e9f0',
   warning: '#9a5405',
   warningSoft: '#fce8c3',
   done: '#067647',
@@ -20,6 +26,9 @@ export const colours = {
 };
 
 export const space = { small: 8, medium: 16, large: 24 };
+
+/** Every box, button and card has the same small corner. */
+export const corner = 6;
 
 /** A finger needs 48. */
 export const touch = 48;

@@ -9,7 +9,7 @@ import { may, readsResultOf } from '../../session/may';
 import { useOpenSession } from '../../session/session-provider';
 import { Page } from '../../ui/page';
 import { Button, Text } from '../../ui/parts';
-import { colours, fonts, space, touch } from '../../ui/theme';
+import { colours, corner, fonts, space, touch } from '../../ui/theme';
 
 const LISTS = {
   requests: { title: (name: string) => `${name} Test Requests`, empty: 'No requests found', has: (_decided: boolean) => true },
@@ -108,9 +108,9 @@ function Card({ sample, readsResult, onPress }: { sample: Sample; readsResult: b
 
 const styles = StyleSheet.create({
   search: {
-    minHeight: touch, paddingHorizontal: 12, borderWidth: 1, borderColor: colours.border, borderRadius: 10,
+    minHeight: touch, paddingHorizontal: 12, borderWidth: 1, borderColor: colours.border, borderRadius: corner,
     backgroundColor: colours.surface, fontFamily: fonts.regular, fontSize: 16, color: colours.text,
   },
-  card: { backgroundColor: colours.surface, borderRadius: 12, borderWidth: 1, borderColor: colours.border, padding: space.medium, gap: 2 },
+  card: { backgroundColor: colours.surface, borderRadius: corner, borderWidth: 1, borderColor: colours.border, padding: space.medium, gap: 2 },
   small: { fontSize: 14, color: colours.textMuted },
 });
