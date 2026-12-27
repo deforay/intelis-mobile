@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { isBefore, type Earliest } from '../forms/shared/engine';
 import { MONTH_NAMES, monthGrid, readable, toDate, toDay, toMinute, WEEK_DAYS } from '../forms/shared/dates';
 import { Icon } from './icon';
 import { Button, Text } from './parts';
@@ -12,9 +13,10 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 const two = (number: number) => String(number).padStart(2, '0');
 
-/** A calendar, with the time below it if the answer needs one. It never offers a day in the future. */
-export function DateSheet({ title, value, withTime, yearFirst, onPick, onClose }: {
-  title: string; value: string; withTime: boolean; yearFirst: boolean; onPick: (value: string) => void; onClose: () => void;
+/** A calendar, with the time below it if the answer needs one. It never offers a day in the future, or before `earliest`. */
+export function DateSheet({ title, value, withTime, yearFirst, earliest, onPick, onClose }: {
+  title: string; value: string; withTime: boolean; yearFirst: boolean; earliest?: Earliest;
+  onPick: (value: string) => void; onClose: () => void;
 }) {
   const now = new Date();
   const today = toDay(now);
@@ -30,14 +32,27 @@ export function DateSheet({ title, value, withTime, yearFirst, onPick, onClose }
     const next = new Date(shown.year, shown.month + by, 1);
     setShown({ year: next.getFullYear(), month: next.getMonth() });
   };
-  const isLastMonth = shown.year === now.getFullYear() && shown.month >= now.getMonth();
-  const isFirstMonth = shown.year === OLDEST_YEAR && shown.month === 0;
+  const [firstDay, lastDay] = [earliest?.date.slice(0, 10) ?? `${OLDEST_YEAR}-01-01`, today];
+  const [firstYear, lastYear] = [Number(firstDay.slice(0, 4)), now.getFullYear()];
+  const monthOf = (year: number, month: number) => `${year}-${two(month + 1)}`;
+  const isOpen = (year: number, month: number) => (
+    monthOf(year, month) >= firstDay.slice(0, 7) && monthOf(year, month) <= lastDay.slice(0, 7)
+  );
 
+  const setTime = (at: Date) => {
+    setHour(at.getHours());
+    setMinute(at.getMinutes());
+    setTimesSet(timesSet + 1);
+  };
   const pickDay = (picked: string) => {
-    if (withTime) {
-      setDay(picked);
-    } else {
+    if (!withTime) {
       onPick(picked);
+      return;
+    }
+    setDay(picked);
+    // On the first day, the time starts at the earliest one.
+    if (earliest && earliest.date.length > 10 && isBefore(`${picked} ${two(hour)}:${two(minute)}`, earliest.date)) {
+      setTime(toDate(earliest.date));
     }
   };
   const pickNow = () => {
@@ -47,22 +62,25 @@ export function DateSheet({ title, value, withTime, yearFirst, onPick, onClose }
       return;
     }
     setDay(toDay(at));
-    setHour(at.getHours());
-    setMinute(at.getMinutes());
-    setTimesSet(timesSet + 1);
+    setTime(at);
     setShown({ year: at.getFullYear(), month: at.getMonth() });
     setView('days');
   };
 
   const chosen = `${day} ${two(hour)}:${two(minute)}`;
-  const isLater = withTime && chosen > toMinute(now);
+  const problem = !withTime ? ''
+    : chosen > toMinute(now) ? 'This time is in the future.'
+    : earliest && isBefore(chosen, earliest.date) ? `This is before ${earliest.label}.` : '';
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <SafeAreaProvider>
         <Pressable accessible={false} style={styles.shade} onPress={onClose} />
         <SafeAreaView edges={['bottom']} style={styles.sheet}>
           <View style={styles.bar}>
-            <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+            <View style={{ flex: 1 }}>
+              <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+              {earliest && <Text style={styles.limit}>{`Not before ${earliest.label}, ${readable(earliest.date)}`}</Text>}
+            </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.square}>
               <Icon name="close" size={24} color={colours.text} />
             </Pressable>
@@ -81,8 +99,8 @@ export function DateSheet({ title, value, withTime, yearFirst, onPick, onClose }
             </View>
             {view === 'days' && (
               <>
-                <Arrow label="Previous Month" icon="previous" disabled={isFirstMonth} onPress={() => move(-1)} />
-                <Arrow label="Next Month" icon="forward" disabled={isLastMonth} onPress={() => move(1)} />
+                <Arrow label="Previous Month" icon="previous" disabled={monthOf(shown.year, shown.month) <= firstDay.slice(0, 7)} onPress={() => move(-1)} />
+                <Arrow label="Next Month" icon="forward" disabled={monthOf(shown.year, shown.month) >= lastDay.slice(0, 7)} onPress={() => move(1)} />
               </>
             )}
           </View>
@@ -96,21 +114,23 @@ export function DateSheet({ title, value, withTime, yearFirst, onPick, onClose }
                 {monthGrid(shown.year, shown.month).map(week => (
                   <View key={week.find(Boolean)} style={styles.week}>
                     {week.map((date, index) => (date === null ? <View key={index} style={styles.day} /> : (
-                      <Day key={date} date={date} chosen={date === day} today={date === today} disabled={date > today} onPress={pickDay} />
+                      <Day key={date} date={date} chosen={date === day} today={date === today} disabled={date < firstDay || date > lastDay} onPress={pickDay} />
                     )))}
                   </View>
                 ))}
               </>
             )}
             {view === 'years' && (
-              <Years last={now.getFullYear()} chosen={shown.year} onPick={year => { setShown({ ...shown, year }); setView('months'); }} />
+              <Years
+                first={firstYear} last={lastYear} chosen={shown.year} onPick={year => { setShown({ ...shown, year }); setView('months'); }}
+              />
             )}
             {view === 'months' && (
               <View style={styles.grid}>
                 {MONTH_NAMES.map((name, month) => (
                   <Cell
                     key={name} label={name.slice(0, 3)} spoken={name} chosen={month === shown.month} width="33.33%"
-                    disabled={shown.year === now.getFullYear() && month > now.getMonth()}
+                    disabled={!isOpen(shown.year, month)}
                     onPress={() => { setShown({ ...shown, month }); setView('days'); }}
                   />
                 ))}
@@ -127,13 +147,13 @@ export function DateSheet({ title, value, withTime, yearFirst, onPick, onClose }
             </View>
           )}
           {withTime && (
-            <Text accessibilityLiveRegion="polite" style={styles.later}>{isLater ? 'This time is in the future.' : ' '}</Text>
+            <Text accessibilityLiveRegion="polite" style={styles.later}>{problem || ' '}</Text>
           )}
           <View style={styles.actions}>
             <View style={{ flex: 1 }}><Button outlined label={withTime ? 'Now' : 'Today'} onPress={pickNow} /></View>
             {withTime && (
               <View style={{ flex: 2 }}>
-                <Button label={`Set ${readable(chosen)}`} disabled={isLater} onPress={() => onPick(chosen)} />
+                <Button label={`Set ${readable(chosen)}`} disabled={problem !== ''} onPress={() => onPick(chosen)} />
               </View>
             )}
           </View>
@@ -175,7 +195,8 @@ function Day({ date, chosen, today, disabled, onPress }: {
       accessibilityRole="button" accessibilityLabel={readable(date)} accessibilityState={{ selected: chosen, disabled }}
       disabled={disabled} onPress={() => onPress(date)} style={styles.day}
     >
-      <View style={[styles.circle, today && styles.today, chosen && styles.chosen]}>
+      {/* A new view for the chosen day: Android draws a square when only the colour of the old one changes. */}
+      <View key={String(chosen)} style={[styles.circle, today && styles.today, chosen && styles.chosen]}>
         <Text style={[{ fontSize: 16 }, disabled && { color: colours.border }, today && styles.todayText, chosen && styles.chosenText]}>
           {Number(date.slice(8))}
         </Text>
@@ -200,9 +221,11 @@ function Cell({ label, spoken = label, chosen, disabled = false, width, onPress 
 }
 
 /** The newest year is at the top. The list opens at the chosen year. */
-function Years({ last, chosen, onPick }: { last: number; chosen: number; onPick: (year: number) => void }) {
-  const years = Array.from({ length: last - OLDEST_YEAR + 1 }, (_, i) => last - i);
-  const row = Math.floor((last - chosen) / YEARS_IN_ROW);
+function Years({ first, last, chosen, onPick }: {
+  first: number; last: number; chosen: number; onPick: (year: number) => void;
+}) {
+  const years = Array.from({ length: Math.max(1, last - first + 1) }, (_, i) => last - i);
+  const row = Math.floor((last - Math.max(chosen, first)) / YEARS_IN_ROW);
   return (
     <FlatList
       data={years} numColumns={YEARS_IN_ROW} keyExtractor={String} initialScrollIndex={Math.max(0, row - 2)}
@@ -261,7 +284,8 @@ const styles = StyleSheet.create({
     paddingBottom: space.medium, width: '100%', maxWidth: 480, alignSelf: 'center',
   },
   bar: { flexDirection: 'row', alignItems: 'center', paddingTop: space.small },
-  title: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colours.textMuted },
+  title: { fontFamily: fonts.medium, fontSize: 15, color: colours.textMuted },
+  limit: { fontSize: 13, lineHeight: 18, color: colours.textMuted },
   square: { width: touch, height: touch, alignItems: 'center', justifyContent: 'center' },
   month: { flexDirection: 'row', alignItems: 'center', paddingBottom: space.small },
   pickers: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.small },

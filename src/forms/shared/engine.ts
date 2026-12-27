@@ -90,13 +90,33 @@ function problemOf(field: Field, fields: Field[], values: Values, user: User, no
   if (value > now.slice(0, value.length)) {
     return 'The date is in the future.';
   }
-  const earlier = field.notBefore && (values[field.notBefore.key] ?? '');
-  if (earlier) {
-    const length = field.notBefore!.day ? 10 : Math.min(value.length, earlier.length);
-    if (value.slice(0, length) < earlier.slice(0, length)) {
-      const other = fields.find(one => one.key === field.notBefore!.key);
-      return `The date is before ${other?.label ?? 'the earlier date'}.`;
+  const earliest = earliestFor(field, fields, values);
+  return earliest && isBefore(value, earliest.date) ? `The date is before ${earliest.label}.` : null;
+}
+
+export interface Earliest { date: string; label: string }
+
+/**
+ * The first date that a date field takes, and the field it comes from. If the field before it has no answer yet, the
+ * one before that counts: without a collection date, a dispatch is still not before the date of birth.
+ */
+export function earliestFor(field: Field, fields: Field[], values: Values): Earliest | undefined {
+  let day = false;
+  for (let rule = field.notBefore; rule;) {
+    const { key } = rule;
+    day ||= rule.day === true;
+    const other = fields.find(one => one.key === key);
+    const date = values[key] ?? '';
+    if (date) {
+      return { date: day ? date.slice(0, 10) : date, label: other?.label ?? 'the earlier date' };
     }
+    rule = other?.notBefore;
   }
-  return null;
+  return undefined;
+}
+
+/** A date without a time counts for its whole day. */
+export function isBefore(value: string, earliest: string): boolean {
+  const length = Math.min(value.length, earliest.length);
+  return value.slice(0, length) < earliest.slice(0, length);
 }

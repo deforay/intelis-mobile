@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { readable } from '../forms/shared/dates';
 import type { Choice, Field } from '../forms/shared/types';
+import type { Earliest } from '../forms/shared/engine';
 import { ChoiceSheet } from './choice-sheet';
 import { DateSheet } from './date-sheet';
 import { Icon } from './icon';
@@ -16,6 +17,8 @@ interface Props {
   choices: Choice[];
   /** What a list with no choices says. */
   emptyText: string;
+  /** For a date: the calendar starts here. */
+  earliest?: Earliest;
   required: boolean;
   error?: string;
   onChange: (value: string, choice?: Choice) => void;
@@ -184,7 +187,7 @@ function Tick({ label, ticked, onPress }: { label: string; ticked: boolean; onPr
   );
 }
 
-function DateInput({ field, label, value, error, onChange }: Labelled) {
+function DateInput({ field, label, value, error, earliest, onChange }: Labelled) {
   const [open, setOpen] = useState(false);
   const withTime = field.type === 'datetime';
   return (
@@ -195,7 +198,8 @@ function DateInput({ field, label, value, error, onChange }: Labelled) {
       />
       {open && (
         <DateSheet
-          title={field.label} value={value} withTime={withTime} yearFirst={field.key === 'patientDob'} onClose={() => setOpen(false)}
+          title={field.label} value={value} withTime={withTime} yearFirst={field.key === 'patientDob'} earliest={earliest}
+          onClose={() => setOpen(false)}
           onPick={picked => { setOpen(false); onChange(picked); }}
         />
       )}

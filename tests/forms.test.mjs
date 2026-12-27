@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { age, fromOldDate, monthGrid, readable } from '../src/forms/shared/dates.ts';
-import { change, check, choicesOf, emptyListText, isShown, sectionsFor } from '../src/forms/shared/engine.ts';
+import { change, check, choicesOf, earliestFor, emptyListText, isShown, sectionsFor } from '../src/forms/shared/engine.ts';
 import { pagesOf } from '../src/forms/index.ts';
 import { entersResults } from '../src/session/may.ts';
 import { search, searchable } from '../src/forms/shared/search.ts';
@@ -315,4 +315,32 @@ test('the calendar has every day of a month below its weekday', () => {
   assert.equal(monthGrid(2026, 1).length, 4);
   assert.equal(monthGrid(2026, 7).length, 6);
   assert.equal(monthGrid(2024, 1).flat().filter(Boolean).at(-1), '2024-02-29');
+});
+
+test('a date field starts at the earlier date that has an answer', () => {
+  const first = (key, values) => earliestFor(field(key), fields, values);
+  const birth = { patientDob: '1990-03-14' };
+  const all = { ...birth, sampleCollectionDate: '2026-12-20 09:30', sampleDispatchedOn: '2026-12-20 11:00' };
+  assert.deepEqual(first('sampleCollectionDate', all), { date: '1990-03-14', label: 'Date of Birth' });
+  assert.deepEqual(first('sampleDispatchedOn', all), { date: '2026-12-20 09:30', label: 'Date of Sample Collection' });
+  assert.deepEqual(first('sampleReceivedAtHubOn', all), { date: '2026-12-20', label: 'Sample Dispatched On' });
+  assert.deepEqual(first('sampleReceivedAtHubOn', birth), { date: '1990-03-14', label: 'Date of Birth' });
+  assert.equal(first('sampleDispatchedOn', {}), undefined);
+  assert.equal(first('patientDob', all), undefined);
+});
+
+test('the lab dates follow each other by day', () => {
+  const tested = {
+    ...received, ...signed, isSampleRejected: 'no', vlResult: '500', sampleTestingDateAtLab: '2026-12-22 14:00',
+    resultDispatchedOn: '2026-12-22 08:00',
+  };
+  assert.deepEqual(problems(tested, lab), {}, 'the time of day does not count');
+  const wrong = { sampleTestingDateAtLab: '2026-12-20 10:00', reviewedOn: '2026-12-21 10:00', approvedOnDateTime: '2026-12-21 10:00', resultDispatchedOn: '2026-12-21 10:00' };
+  const messages = Object.keys(wrong).map(key => problems({ ...tested, [key]: wrong[key] }, lab)[key]);
+  assert.deepEqual(messages, [
+    'The date is before Date Sample Received at Testing Lab.', 'The date is before Sample Testing Date.',
+    'The date is before Reviewed On.', 'The date is before Approved On.',
+  ]);
+  const rejected = { ...received, ...signed, isSampleRejected: 'yes', rejectionReason: '1', rejectionDate: '2026-12-20' };
+  assert.deepEqual(problems(rejected, lab), { rejectionDate: 'The date is before Date Sample Received at Testing Lab.' });
 });

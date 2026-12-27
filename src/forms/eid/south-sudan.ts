@@ -63,7 +63,7 @@ export const eidSouthSudan: Form = {
           choices: same('No ART given', 'Pregnancy', 'Labour/Delivery', 'Postnatal', 'Unknown'),
         }),
         field('rapidTestPerformed', 'Infant Rapid HIV Test Done', { choices: YES_NO_UNKNOWN }),
-        field('rapidtestDate', 'If yes, test date', { shown: hadRapidTest }),
+        field('rapidtestDate', 'If yes, test date', { shown: hadRapidTest, notBefore: { key: 'childDob' } }),
         field('rapidTestResult', 'Rapid Test Result', { choices: 'eidResults', shown: hadRapidTest }),
         field('hasInfantStoppedBreastfeeding', 'Infant still breastfeeding?', { choices: YES_NO_UNKNOWN }),
         field('ageBreastfeedingStopped', 'Age (months) breastfeeding stopped', {
@@ -100,7 +100,9 @@ export const eidSouthSudan: Form = {
         labField('machineName', 'Machine used to test', { choices: 'eidPlatforms' }),
         labField('isSampleRejected', 'Is Sample Rejected?', { choices: YES_NO, required: isNeeded }),
         labField('sampleRejectionReason', 'Reason for Rejection', { choices: 'eidRejectionReasons', required: true, shown: isRejected }),
-        labField('rejectionDate', 'Rejection Date', { required: true, shown: isRejected }),
+        labField('rejectionDate', 'Rejection Date', {
+          required: true, shown: isRejected, notBefore: { key: 'sampleReceivedDate', day: true },
+        }),
         labField('sampleTestedDateTime', 'Sample Test Date', {
           required: true, shown: isTested, notBefore: { key: 'sampleReceivedDate', day: true },
         }),
@@ -108,9 +110,9 @@ export const eidSouthSudan: Form = {
         labField('reasonForChanging', 'Reason for Changing', { required: true, shown: resultChanged(EID_RESULT) }),
         labField('testedBy', 'Tested By', { choices: 'labStaff', required: isNeededForTest }),
         labField('reviewedBy', 'Reviewed By', { choices: 'labStaff', required: isNeeded }),
-        labField('reviewedOn', 'Reviewed On', { required: isNeeded }),
+        labField('reviewedOn', 'Reviewed On', { required: isNeeded, notBefore: { key: 'sampleTestedDateTime', day: true } }),
         labField('approvedBy', 'Approved By', { choices: 'labStaff', required: isNeeded }),
-        labField('approvedOn', 'Approved On', { required: isNeeded }),
+        labField('approvedOn', 'Approved On', { required: isNeeded, notBefore: { key: 'reviewedOn', day: true } }),
       ],
     },
   ],

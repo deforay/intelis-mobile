@@ -1,3 +1,4 @@
+import { vlFromServer } from '../src/samples/vl.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -1037,4 +1038,11 @@ test('a sync counts as work until it ends, also when it fails', async () => {
   end();
   await first;
   assert.equal(isWorking(), false);
+});
+
+test('a dispatch date counts only when there is a result to dispatch', () => {
+  const dispatched = row => vlFromServer({ resultDispatchedOn: '2026-12-23 10:00:00', ...row }).values.resultDispatchedOn;
+  assert.equal(dispatched({ result: '500' }), '2026-12-23 10:00');
+  assert.equal(dispatched({ isSampleRejected: 'yes' }), '2026-12-23 10:00');
+  assert.equal(dispatched({ result: null, isSampleRejected: null }), '');
 });

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { pagesOf } from '../../forms';
 import { toDay, toMinute } from '../../forms/shared/dates';
-import { change, check, choicesOf, emptyListText, isRequired, isShown, sectionsFor, type Errors } from '../../forms/shared/engine';
+import { change, check, choicesOf, earliestFor, emptyListText, isRequired, isShown, sectionsFor, type Errors } from '../../forms/shared/engine';
 import { closeResult, openResult } from '../../forms/shared/saved-result';
 import type { Choice, Field, Form, Names, Section, Values } from '../../forms/shared/types';
 import { draftName, openForms, readDraft, saveDraft } from '../../samples/drafts';
@@ -106,6 +106,7 @@ function Answers({ test, form, mode, loaded }: { test: Test; form: Form; mode: M
     readsResult: mode === 'view' && pagesOf[test].isDecided(loaded.values) && !!sample && readsResultOf(session, sample),
   };
   const sections = sectionsFor(form, user);
+  const allFields = form.sections.flatMap(section => section.fields);
   const [open, setOpen] = useState(mode === 'result' ? sections.length - 1 : 0);
   const [problem, setProblem] = useState<string>();
   const [saving, setSaving] = useState(false);
@@ -301,6 +302,7 @@ function Answers({ test, form, mode, loaded }: { test: Test; form: Form; mode: M
                         key={field.key} field={field} value={values[field.key] ?? ''} name={names[field.key] ?? ''}
                         choices={choicesOf(field, values, reference.lists)} required={isRequired(field, values, user, reference.lists)}
                         error={errors[field.key] || undefined} emptyText={emptyListText(form, field, values)}
+                        earliest={earliestFor(field, allFields, values)}
                         onChange={(value, choice) => answer(field, value, choice)}
                       />
                     ) : values[field.key] ? (

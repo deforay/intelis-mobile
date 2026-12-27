@@ -9,6 +9,7 @@ import type { Sample } from './samples.ts';
 /** Puts what the lab decided, as fetch-results.php gives it, into the sample. The request itself stays as it is. */
 export function vlWithResult(sample: Answers, row: Answer): Answers {
   const result = text(row.result);
+  const isSampleRejected = rejection(row.isSampleRejected, result, text(row.sampleTestingDateAtLab));
   const values: Values = {
     ...sample.values,
     sampleReceivedAtHubOn: date(row.sampleReceivedAtHubOn),
@@ -17,7 +18,7 @@ export function vlWithResult(sample: Answers, row: Answer): Answers {
     vlFocalPerson: text(row.vlFocalPerson),
     vlFocalPersonPhoneNumber: text(row.vlFocalPersonPhoneNumber),
     testingPlatform: text(row.testingPlatform),
-    isSampleRejected: rejection(row.isSampleRejected, result, text(row.sampleTestingDateAtLab)),
+    isSampleRejected,
     rejectionReason: text(row.rejectionReasonId),
     rejectionDate: date(row.rejectionDate),
     sampleTestingDateAtLab: date(row.sampleTestingDateAtLab),
@@ -28,7 +29,8 @@ export function vlWithResult(sample: Answers, row: Answer): Answers {
     reviewedOn: date(row.reviewedOn),
     approvedBy: text(row.approvedBy),
     approvedOnDateTime: date(row.approvedOn),
-    resultDispatchedOn: date(row.resultDispatchedOn),
+    // InteLIS fills this date when the app fetches a sample, also when there is no result to dispatch yet.
+    resultDispatchedOn: result || isSampleRejected ? date(row.resultDispatchedOn) : '',
     labComments: text(row.labComments),
   };
   const names = {
