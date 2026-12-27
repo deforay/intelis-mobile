@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy | InteLIS Mobile</title>
+<meta name="description" content="Privacy policy for the InteLIS Mobile Android app (com.deforay.vlsm).">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="./">InteLIS Mobile</a>
+    <nav>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="https://github.com/deforay/intelis-mobile">Source</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Privacy Policy</h1>
+  <p class="meta">For the <strong>InteLIS Mobile</strong> Android app (<code>com.deforay.vlsm</code>), published by the Deforay Developers Team.<br>
+  Effective 27 December 2026.</p>
+
+  <div class="note">
+    <p><strong>In short</strong></p>
+    <ul>
+      <li>Patient details and test results go only to the InteLIS server that your organisation uses.</li>
+      <li>We, the makers of the app, do not receive them.</li>
+      <li>The app has no advertising and no tracking.</li>
+      <li>On the tablet, the app keeps its data encrypted and behind a PIN.</li>
+    </ul>
+  </div>
+
+  <p>This policy describes version 3.0.0 and later. <a href="#earlier">Earlier versions</a> differ in a few points.</p>
+
+  <h2>1. Who the app is for</h2>
+  <p>InteLIS Mobile is for staff of clinics, sample collection sites and laboratories that use InteLIS. Patients do not use the app. Children do not use the app, but staff enter details of infants and their mothers for Early Infant Diagnosis.</p>
+
+  <h2>2. Who is responsible for the data</h2>
+  <p>You sign in to an InteLIS server. Your ministry of health, laboratory network or other organisation decides how that server uses, shares and keeps the data. <strong>That organisation is responsible for the patient data.</strong></p>
+  <p>The Deforay Developers Team makes the app. If we host an InteLIS server for an organisation, we do so under an agreement with that organisation.</p>
+
+  <h2>3. What the app sends to your InteLIS server</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Data</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Your username and password</td><td>To sign you in. The app does not keep the password.</td></tr>
+      <tr><td>Samples that you register: patient ID, name, age or date of birth, sex, phone number, clinic, and the clinical details on the form</td><td>So that the laboratory can test the sample.</td></tr>
+      <tr><td>Results that you enter</td><td>So that the clinic receives them.</td></tr>
+      <tr><td>App version, Android version, tablet model, and the ID that Android gives this app on this tablet</td><td>So that your organisation can see which tablets connect, and which ones need an update.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>The app sends samples when you tap sync. It also sends them by itself when the tablet has a connection, including in the background. The app uses encrypted connections (<code>https</code>) only.</p>
+
+  <h2 id="updates">4. What Expo receives</h2>
+  <p>The app gets small updates from <a href="https://expo.dev/">Expo</a>, a service for app developers. When the app looks for an update, Expo receives:</p>
+  <ul>
+    <li>the version of the app and the update that it runs</li>
+    <li>that the tablet uses Android</li>
+    <li>a random number that stands for this installation of the app</li>
+    <li>if an update did not start, a technical error message</li>
+    <li>the internet address (IP address) of the tablet, as with every internet connection</li>
+  </ul>
+  <p><strong>Expo does not receive patient details, samples, results, your name, your username or the address of your InteLIS server.</strong> Expo describes how it handles data in its <a href="https://expo.dev/privacy">privacy policy</a>.</p>
+
+  <h2>5. What the app keeps on the tablet</h2>
+  <ul>
+    <li>Samples and results, so that you can work without a connection.</li>
+    <li>Your name, role and clinic or laboratory, the server address, and a key that keeps you signed in.</li>
+    <li>Your PIN.</li>
+    <li>Lists from your server, such as clinics and districts.</li>
+  </ul>
+  <p>The app keeps all of this in an encrypted database. Android's secure storage holds the key to it. The app is left out of Android backups. It shows result reports on the screen only, and does not save them as files.</p>
+
+  <h2>6. When the app deletes data from the tablet</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Data</th><th>Deleted</th></tr></thead>
+    <tbody>
+      <tr><td>A sample with a final result or a rejection</td><td>30 days after the tablet received it</td></tr>
+      <tr><td>Any other sample that your server has</td><td>90 days after its last change</td></tr>
+      <tr><td>Your sign-in, your PIN, and samples that your server has</td><td>When you log out</td></tr>
+      <tr><td>A sample that the app has not sent yet</td><td>Not deleted, also after you log out, so that no sample is lost. The next user can send it.</td></tr>
+      <tr><td>Everything</td><td>When you uninstall the app</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>This does not delete anything on your InteLIS server. Your organisation decides how long the server keeps data.</p>
+
+  <h2>7. How the app protects the data</h2>
+  <ul>
+    <li>A 4-digit PIN locks the app after 5 minutes in the background.</li>
+    <li>After 5 wrong PINs, the app asks for your password.</li>
+    <li>Android blocks screenshots and screen recordings of the app.</li>
+    <li>The app does not use fingerprint or face unlock.</li>
+  </ul>
+  <p>You protect the data too. Do not share your PIN or password. Use a screen lock on the tablet. If a tablet is lost or stolen, tell your InteLIS administrator at once.</p>
+
+  <h2>8. Permissions</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Permission</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Internet, network state and Wi-Fi state</td><td>To reach your server, and to know when the tablet has a connection.</td></tr>
+      <tr><td>Run at startup, keep awake and background service</td><td>To send samples in the background.</td></tr>
+      <tr><td>Biometrics, vibration, screen capture detection and install source</td><td>Android lists these because of software that the app is built with. The app does not use them.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>The app does not ask for your location, camera, microphone, contacts, calls, messages, photos or files.</p>
+
+  <h2>9. What we do not do</h2>
+  <ul>
+    <li>We do not sell or rent data.</li>
+    <li>We do not show advertising.</li>
+    <li>We do not follow what you do in the app, or in other apps and websites.</li>
+  </ul>
+  <p>The source code of the app is public. Everyone can check it in the <a href="https://github.com/deforay/intelis-mobile">source repository</a>.</p>
+
+  <h2>10. Your choices and rights</h2>
+  <ul>
+    <li><strong>To see, correct or delete patient records, results or your account:</strong> contact your InteLIS administrator. We have no access to them through the app.</li>
+    <li><strong>To remove data from the tablet:</strong> sync, log out, and uninstall the app. Uninstalling also deletes samples that are not sent yet.</li>
+  </ul>
+
+  <h2 id="earlier">11. Versions before 3.0.0</h2>
+  <p>They do not contact Expo. They also register COVID-19 samples, can unlock with the fingerprint or face check of Android, rely on the storage encryption of the tablet, and accept <code>http</code> server addresses. Install the latest version from Google Play.</p>
+
+  <h2>12. Changes to this policy</h2>
+  <p>We publish changes on this page with a new date.</p>
+
+  <h2>13. Contact</h2>
+  <p>Questions about the app or this policy: <a href="mailto:hello@deforay.com">hello@deforay.com</a>.</p>
+  <p>Questions about your account, patient records or results: your InteLIS administrator.</p>
+
+  <footer class="site">
+    <p>&copy; Deforay Developers Team · <a href="./">Home</a> · <a href="terms.html">Terms &amp; Conditions</a></p>
+  </footer>
+</main>
+
+</body>
+</html>

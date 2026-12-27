@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.reportview'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.reportview"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}

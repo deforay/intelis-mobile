@@ -1,0 +1,84 @@
+{
+  "expo": {
+    "name": "InteLIS",
+    "slug": "intelis-mobile",
+    "version": "3.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "platforms": [
+      "android"
+    ],
+    "android": {
+      "package": "com.deforay.vlsm",
+      "versionCode": 30000,
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#ffffff",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "plugins": [
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      "expo-secure-store",
+      "expo-background-task",
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/logo.png",
+          "imageWidth": 120,
+          "backgroundColor": "#ffffff"
+        }
+      ],
+      [
+        "@react-native-community/datetimepicker",
+        {
+          "android": {
+            "datePicker": {
+              "colorAccent": {
+                "light": "#1f6fb2"
+              },
+              "colorControlActivated": {
+                "light": "#1f6fb2"
+              }
+            },
+            "timePicker": {
+              "headerBackground": {
+                "light": "#1f6fb2"
+              },
+              "numbersSelectorColor": {
+                "light": "#1f6fb2"
+              }
+            }
+          }
+        }
+      ],
+      "./plugins/with-accent-colour.js"
+    ],
+    "scheme": "intelis",
+    "primaryColor": "#1f6fb2",
+    "extra": {
+      "eas": {
+        "projectId": "fcce333a-42dc-4304-adb3-cb7c74fd8571"
+      }
+    },
+    "owner": "deforay",
+    "updates": {
+      "url": "https://u.expo.dev/fcce333a-42dc-4304-adb3-cb7c74fd8571"
+    }
+  }
+}
