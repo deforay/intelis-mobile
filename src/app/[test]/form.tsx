@@ -13,7 +13,7 @@ import { discardEdit } from '../../samples/sync';
 import { syncSoon } from '../../samples/use-auto-sync';
 import type { Test } from '../../samples/tests';
 import { ServerError } from '../../server/client';
-import { readReference, type Reference } from '../../server/reference';
+import { listsFor, readReference, type Reference } from '../../server/reference';
 import { entersResults, may, opensReportOf, readsResultOf } from '../../session/may';
 import type { Session } from '../../session/sign-in';
 import { useOpenSession } from '../../session/session-provider';
@@ -58,19 +58,26 @@ export default function RequestForm() {
       return;
     }
     (async () => {
-      const [reference, sample, draft] = await Promise.all([
+      const [saved, sample, draft] = await Promise.all([
         readReference(db, session.url), code ? readSample(db, test, session, code) : null,
         wanted === 'view' ? null : readDraft(db, draftName(test, code)),
       ]);
-      if (!reference || (code && !sample)) {
+      if (!saved || (code && !sample)) {
         setLoaded('This request cannot be opened. Go back and try again.');
         return;
       }
+      const reference = { ...saved, lists: listsFor(saved, sample?.values.labId) };
+      const labs = reference.lists[test === 'eid' ? 'eidLabs' : 'vlLabs'];
+      const ownLab = sample ? undefined : labs.find(lab => lab.value === saved.ownLabId);
       if (draft) {
         const opened = sample && { ...sample, resultVersion: draft.resultVersion ?? '' };
         setLoaded({ reference, sample: opened, values: draft.values, names: draft.names, fromDraft: true });
       } else {
-        setLoaded({ reference, sample, values: openResult(sample?.values ?? {}, pages.resultKeys, pages.labKeys), names: sample?.names ?? {}, fromDraft: false });
+        setLoaded({
+          reference, sample,
+          values: openResult(sample?.values ?? (ownLab ? { labId: ownLab.value } : {}), pages.resultKeys, pages.labKeys),
+          names: sample?.names ?? (ownLab ? { labId: ownLab.label } : {}), fromDraft: false,
+        });
       }
     })().catch(() => setLoaded('This request cannot be opened. Go back and try again.'));
   }, [db, code, session, allowed, wanted, test, pages]);

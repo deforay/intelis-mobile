@@ -1,9 +1,9 @@
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { readable, toDate, toDay, toMinute } from '../forms/shared/dates';
+import { readable } from '../forms/shared/dates';
 import type { Choice, Field } from '../forms/shared/types';
 import { ChoiceSheet } from './choice-sheet';
+import { DateSheet } from './date-sheet';
 import { Icon } from './icon';
 import { Text, TextField } from './parts';
 import { colours, fonts, space, touch } from './theme';
@@ -114,7 +114,7 @@ function Buttons({ field, label, value, choices, required, error, onChange }: La
   const inRow = choices.every(choice => choice.label.length <= 12);
   return (
     <Frame label={label} error={error}>
-      <View accessibilityRole="radiogroup" style={inRow ? { flexDirection: 'row', gap: space.small } : { gap: space.small }}>
+      <View accessibilityRole="radiogroup" style={[{ gap: space.small }, inRow && styles.row]}>
         {choices.map(choice => {
           const chosen = choice.value === value;
           return (
@@ -123,7 +123,7 @@ function Buttons({ field, label, value, choices, required, error, onChange }: La
               accessibilityLabel={`${label.replace(' *', '')}: ${choice.label}`}
               onPress={() => onChange(chosen && canClear ? '' : choice.value, choice)}
               style={[
-                styles.choice, inRow && { flex: 1, justifyContent: 'center' }, chosen && styles.chosen,
+                styles.choice, inRow && styles.inRow, inRow && choices.length === 2 && { flex: 1 }, chosen && styles.chosen,
                 error !== undefined && { borderColor: colours.danger },
               ]}
             >
@@ -185,28 +185,20 @@ function Tick({ label, ticked, onPress }: { label: string; ticked: boolean; onPr
 }
 
 function DateInput({ field, label, value, error, onChange }: Labelled) {
-  const pick = () => {
-    const start = value ? toDate(value) : new Date();
-    DateTimePickerAndroid.open({
-      value: start, mode: 'date', maximumDate: new Date(),
-      onValueChange: (_event, day) => {
-        if (field.type === 'date') {
-          onChange(toDay(day));
-          return;
-        }
-        DateTimePickerAndroid.open({
-          value: start, mode: 'time', is24Hour: true,
-          onValueChange: (_timeEvent, time) => onChange(`${toDay(day)} ${toMinute(time).slice(11)}`),
-        });
-      },
-    });
-  };
+  const [open, setOpen] = useState(false);
+  const withTime = field.type === 'datetime';
   return (
     <Frame label={label} error={error}>
       <Box
-        label={field.label} text={value ? readable(value) : ''} hint={field.type === 'date' ? 'Choose a date' : 'Choose a date and time'}
-        icon="calendar" error={error} onPress={pick} onClear={value ? () => onChange('') : undefined}
+        label={field.label} text={value ? readable(value) : ''} hint={withTime ? 'Choose a date and time' : 'Choose a date'}
+        icon="calendar" error={error} onPress={() => setOpen(true)} onClear={value ? () => onChange('') : undefined}
       />
+      {open && (
+        <DateSheet
+          title={field.label} value={value} withTime={withTime} onClose={() => setOpen(false)}
+          onPick={picked => { setOpen(false); onChange(picked); }}
+        />
+      )}
     </Frame>
   );
 }
@@ -224,6 +216,9 @@ const styles = StyleSheet.create({
     minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.small, paddingHorizontal: 12, paddingVertical: 8,
     borderWidth: 1, borderColor: colours.border, borderRadius: 10, backgroundColor: colours.surface,
   },
+  // Each button takes the width of its word. One that does not fit goes to the next line.
+  row: { flexDirection: 'row', flexWrap: 'wrap' },
+  inRow: { flexGrow: 1, flexShrink: 0, justifyContent: 'center', paddingHorizontal: 8 },
   chosen: { borderColor: colours.primary, backgroundColor: colours.primarySoft },
   tick: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.small, marginBottom: space.small },
 });

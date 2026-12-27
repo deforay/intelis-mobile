@@ -6,6 +6,7 @@ import { pagesOf } from '../forms';
 import { tabletOf } from '../samples/tablet';
 import { listSamples, unsentOfOthers, unsentElsewhere } from '../samples/samples';
 import { prepare, sendSamples, sync } from '../samples/sync';
+import { doneRows, failRows, setupRows, tellRow, type StepRow } from '../samples/setup';
 import { TESTS, type Test } from '../samples/tests';
 import { useSynced } from '../samples/synced';
 import { startNewVersion, useUpdateReady } from '../samples/updates';
@@ -21,7 +22,11 @@ import { Icon } from '../ui/icon';
 import { useMessages } from '../ui/messages';
 import { Line, MenuRow, SmallButton, TextButton } from '../ui/menu';
 import { Button, Card, Notice, Text, Title } from '../ui/parts';
+import { Setup } from '../ui/setup';
 import { colours, fonts, space } from '../ui/theme';
+
+/** Time to see the last tick before the home page opens. */
+const LAST_TICK_MS = 700;
 
 const host = (url: string) => url.replace(/^https?:\/\//, '');
 const count = (total: number) => `${total} ${total === 1 ? 'sample' : 'samples'}`;
@@ -35,6 +40,8 @@ export default function Home() {
   const [elsewhere, setElsewhere] = useState<{ url: string; total: number }[]>([]);
   const [waiting, setWaiting] = useState<Partial<Record<Test, number>>>({});
   const [reference, setReference] = useState<Reference | null>();
+  /** The steps after a sign-in. Null when the tablet has its data, undefined until the app knows. */
+  const [setup, setSetup] = useState<StepRow[] | null>();
   const { ask, tell } = useMessages();
   const { busy, problem, run } = useServerJob();
   const leaving = useSignOut();
@@ -55,7 +62,33 @@ export default function Home() {
   useFocusEffect(useCallback(() => { refresh(); }, [refresh, syncs]));
 
   const getLists = useCallback(() => run(() => prepare(tabletOf(db))).then(refresh).then(syncSoon), [db, run, refresh]);
-  useEffect(() => { getLists(); }, [getLists]);
+  const setUp = useCallback(async () => {
+    setSetup(setupRows(session));
+    const isDone = await run(async () => {
+      await prepare(tabletOf(db), (step, count) => setSetup(rows => rows && tellRow(rows, step, count)));
+      return true;
+    });
+    if (!isDone) {
+      setSetup(rows => rows && failRows(rows));
+      return;
+    }
+    setSetup(rows => rows && doneRows(rows));
+    await refresh();
+    await new Promise(done => setTimeout(done, LAST_TICK_MS));
+    setSetup(null);
+    syncSoon();
+  }, [db, session, run, refresh]);
+  useEffect(() => {
+    (async () => {
+      const isNew = await readReference(db, session.url) === null || await readSetting(db, 'requests_at') === null;
+      if (isNew) {
+        await setUp();
+      } else {
+        setSetup(null);
+        await getLists();
+      }
+    })();
+  }, [db, session.url, setUp, getLists]);
 
   const syncNow = async () => {
     const synced = await run(() => sync(tabletOf(db)));
@@ -92,6 +125,13 @@ export default function Home() {
 
   const tests = TESTS.filter(test => pagesOf[test].forms[session.form] && uses(session, test));
   const hasForm = TESTS.some(test => pagesOf[test].forms[session.form]);
+  if (setup === undefined) {
+    return null;
+  }
+  if (setup !== null) {
+    const goOn = () => { setSetup(null); refresh(); };
+    return <Setup from={host(session.url)} rows={setup} problem={problem} busy={busy} onRetry={setUp} onContinue={goOn} />;
+  }
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: space.medium, gap: space.medium }}>

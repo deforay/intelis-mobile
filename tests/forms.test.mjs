@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { age, fromOldDate, readable } from '../src/forms/shared/dates.ts';
+import { age, fromOldDate, monthGrid, readable } from '../src/forms/shared/dates.ts';
 import { change, check, choicesOf, emptyListText, isShown, sectionsFor } from '../src/forms/shared/engine.ts';
 import { pagesOf } from '../src/forms/index.ts';
 import { entersResults } from '../src/session/may.ts';
@@ -306,4 +306,13 @@ test('a clinic reads what the lab entered, and nobody of a clinic enters a resul
     assert.equal(entersResults({ isLabUser: true, privileges }, name), true);
     assert.equal(entersResults({ isLabUser: true, privileges: {} }, name), false);
   }
+});
+
+test('the calendar has every day of a month below its weekday', () => {
+  const december = monthGrid(2026, 11);
+  assert.deepEqual(december[0], [null, null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05']);
+  assert.deepEqual(december.at(-1), ['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', null, null]);
+  assert.equal(monthGrid(2026, 1).length, 4);
+  assert.equal(monthGrid(2026, 7).length, 6);
+  assert.equal(monthGrid(2024, 1).flat().filter(Boolean).at(-1), '2024-02-29');
 });

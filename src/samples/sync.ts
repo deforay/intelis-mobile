@@ -13,6 +13,7 @@ import { deleteOldSamples, isTooOld } from './old-samples.ts';
 import { installationId, saveTabletId, type RandomBytes } from './sample-code.ts';
 import { working } from './working.ts';
 import { awaitingLab, claimOldSamples, listSamples, readSample, unsentOfOthers, unsentSamples, type Sample } from './samples.ts';
+import type { TellStep } from './setup.ts';
 import { samplesOf, TESTS, type Test } from './tests.ts';
 
 const BATCH = 5;
@@ -247,8 +248,9 @@ const changedOn = (row: Answer): string | null => minute(row.lastModifiedDatetim
 const testsOf = (session: Session) => TESTS.filter(test => uses(session, test));
 
 /** Gets the newest requests that this user may see: after a sign-in the tablet has none. */
-export async function fetchRequests(tablet: Tablet, session: Session): Promise<void> {
+export async function fetchRequests(tablet: Tablet, session: Session, tell: TellStep = () => {}): Promise<void> {
   for (const test of testsOf(session)) {
+    tell(test);
     const answer = await call(tablet, session, `/api/v1.1/${test}/get-request.php`, { limit: PAGE });
     const rows: Answer[] = Array.isArray(answer.data) ? answer.data : [];
     await saveFor(tablet.db, session, async () => {
@@ -260,6 +262,7 @@ export async function fetchRequests(tablet: Tablet, session: Session): Promise<v
         await saveFromServer(tablet.db, session, test, row);
       }
     });
+    tell(test, (await listSamples(tablet.db, test, session)).length);
   }
   await saveFor(tablet.db, session, () => saveSetting(tablet.db, 'requests_at', tablet.now()));
 }
@@ -276,12 +279,16 @@ export async function discardEdit(tablet: Tablet, sample: Sample): Promise<void>
 }
 
 /** Everything a tablet needs after a sign-in. Does nothing when it is there. */
-export const prepare = (tablet: Tablet): Promise<void> => working(async () => {
+export const prepare = (tablet: Tablet, tell: TellStep = () => {}): Promise<void> => working(async () => {
   const session = await signedIn(tablet.db);
+  tell('lists');
   await updateLists(tablet, session);
+  tell('lists', (await readReference(tablet.db, session.url))?.lists.facilities.length ?? 0);
   if (await readSetting(tablet.db, 'requests_at') === null) {
-    await fetchRequests(tablet, session);
+    await fetchRequests(tablet, session, tell);
+    tell('results');
     await fetchResults(tablet, session);
+    tell('results', (await codesOf(tablet.db, session, (_sample, decided) => decided)).length);
   }
 });
 

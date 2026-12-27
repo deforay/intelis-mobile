@@ -5,7 +5,11 @@ import type { Answer } from './client.ts';
 
 const NAME = 'reference';
 
-export interface Reference { url: string; fetchedAt: number; lists: Lists; userNames: Record<string, string> }
+export interface Reference {
+  url: string; fetchedAt: number; lists: Lists; userNames: Record<string, string>;
+  /** The lab that the user works for. Empty for a clinic, for a user of all labs, and from an older InteLIS. */
+  ownLabId?: string;
+}
 
 /** The lists of this server, or null. */
 export async function readReference(db: Db, url: string): Promise<Reference | null> {
@@ -15,9 +19,20 @@ export async function readReference(db: Db, url: string): Promise<Reference | nu
 
 /** Keeps the lists that the forms use. The answer of init.php has much more. */
 export async function saveReference(db: Db, url: string, data: Answer, now: number): Promise<Reference> {
-  const reference = { url, fetchedAt: now, ...toLists(data) };
+  const reference = { url, fetchedAt: now, ownLabId: data.ownLabId ? String(data.ownLabId) : '', ...toLists(data) };
   await saveSetting(db, NAME, reference);
   return reference;
+}
+
+/**
+ * The lists for one form. A user of a lab gets samples for that lab only, as on the web. The lab that a sample has
+ * already stays in the list. If the lab does not do this test, all labs stay: an empty list would stop the user.
+ */
+export function listsFor({ lists, ownLabId }: Pick<Reference, 'lists' | 'ownLabId'>, savedLabId = ''): Lists {
+  const own = (labs: Choice[]) => (
+    labs.some(lab => lab.value === ownLabId) ? labs.filter(lab => [ownLabId, savedLabId].includes(lab.value)) : labs
+  );
+  return { ...lists, vlLabs: own(lists.vlLabs), eidLabs: own(lists.eidLabs) };
 }
 
 const choice = (value: unknown, label: unknown, more: Partial<Choice> = {}): Choice => (

@@ -18,14 +18,15 @@ export function Card({ style, ...props }: ViewProps) {
   return <View {...props} style={[styles.card, style]} />;
 }
 
-export function Button({ label, onPress, busy = false, quiet = false, outlined = false, danger = false, icon }: {
-  label: string; onPress: () => void; busy?: boolean; quiet?: boolean; outlined?: boolean; danger?: boolean; icon?: IconName;
+export function Button({ label, onPress, busy = false, disabled = false, quiet = false, outlined = false, danger = false, icon }: {
+  label: string; onPress: () => void; busy?: boolean; disabled?: boolean; quiet?: boolean; outlined?: boolean; danger?: boolean; icon?: IconName;
 }) {
   const isLight = quiet || outlined;
   return (
     <Pressable
-      accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} disabled={busy} onPress={onPress}
+      accessibilityRole="button" accessibilityState={{ busy, disabled: busy || disabled }} disabled={busy || disabled} onPress={onPress}
       style={({ pressed }) => [
+        disabled && { opacity: 0.5 },
         styles.button, isLight && styles.buttonQuiet, outlined && styles.buttonOutlined, danger && { backgroundColor: colours.danger },
         pressed && { backgroundColor: isLight ? colours.primarySoft : danger ? colours.dangerDark : colours.primaryDark },
       ]}

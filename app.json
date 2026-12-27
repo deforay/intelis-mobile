@@ -44,29 +44,6 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      [
-        "@react-native-community/datetimepicker",
-        {
-          "android": {
-            "datePicker": {
-              "colorAccent": {
-                "light": "#1f6fb2"
-              },
-              "colorControlActivated": {
-                "light": "#1f6fb2"
-              }
-            },
-            "timePicker": {
-              "headerBackground": {
-                "light": "#1f6fb2"
-              },
-              "numbersSelectorColor": {
-                "light": "#1f6fb2"
-              }
-            }
-          }
-        }
-      ],
       "./plugins/with-accent-colour.js"
     ],
     "scheme": "intelis",

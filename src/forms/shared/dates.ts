@@ -9,6 +9,23 @@ export function toDate(text: string): Date {
   return new Date(year, month - 1, day, hour, minute);
 }
 
+export const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
+];
+export const WEEK_DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+/** The weeks of a month, from Sunday, as in InteLIS. A place before the first day or after the last day is null. */
+export function monthGrid(year: number, month: number): (string | null)[][] {
+  const before = new Date(year, month, 1).getDay();
+  const days = new Date(year, month + 1, 0).getDate();
+  return Array.from({ length: Math.ceil((before + days) / 7) }, (_week, week) => (
+    Array.from({ length: 7 }, (_day, place) => {
+      const day = week * 7 + place - before + 1;
+      return day < 1 || day > days ? null : `${year}-${two(month + 1)}-${two(day)}`;
+    })
+  ));
+}
+
 /** 05-Dec-2026 14:30, as InteLIS shows it. */
 export function readable(text: string): string {
   const [day, time] = text.split(' ');

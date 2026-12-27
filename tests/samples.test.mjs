@@ -17,9 +17,10 @@ import { discardEdit, prepare, sync, sendSamples, updateLists } from '../src/sam
 import { draftName, openForms, saveDraft } from '../src/samples/drafts.ts';
 import { deleteOldSamples } from '../src/samples/old-samples.ts';
 import { autoSync, RECENT_MS } from '../src/samples/auto-sync.ts';
-import { readReference } from '../src/server/reference.ts';
+import { listsFor, readReference } from '../src/server/reference.ts';
 import { onBlocked, TabletBlocked } from '../src/session/blocked.ts';
 import { endSession, hasPin, readSession, savePin, startSession, tryPin } from '../src/session/session.ts';
+import { failRows, setupRows, tellRow } from '../src/samples/setup.ts';
 import { isWorking, working } from '../src/samples/working.ts';
 import { newTablet, wrap } from './helpers.mjs';
 import { oldEidBody } from './old-app/eid-body-2.2.0.mjs';
@@ -457,6 +458,42 @@ test('a sign-in brings the requests once, and an edit sends back what the form d
   await sendSamples(tabletOf(db), ['u1']);
   const [body] = calls.at(-1).body.data;
   assert.deepEqual([body.lineOfTreatment, body.patientArtNo, body.appSampleCode, body.vlTestReason], [2, 'S2', 'AVL-7', '1']);
+});
+
+test('a sign-in tells each step, with what came', async t => {
+  const decided = { ...requestRow('AVL-7'), resultStatus: 7, result: '900', isSampleRejected: 'no', resultVersion: 'v6' };
+  const { db } = await withServer(t, () => ['AVL-7', 'AVL-8'].map(code => requestRow(code)), [decided]);
+  const told = [];
+  await prepare(tabletOf(db), (step, count) => told.push(count === undefined ? step : `${step} ${count}`));
+  const { lists: { facilities } } = await readReference(db, URL_A);
+  const tests = setupRows(await readSession(db)).map(row => row.step).slice(1, -1);
+  assert.deepEqual(told.slice(0, 4), ['lists', `lists ${facilities.length}`, 'vl', 'vl 2']);
+  assert.deepEqual(told.slice(-2), ['results', 'results 1']);
+  assert.deepEqual(told.filter((_, i) => i % 2 === 0), ['lists', ...tests, 'results']);
+});
+
+test('a user of a lab chooses only that lab, and a sample keeps the lab it has', () => {
+  const labs = ids => ids.map(value => ({ value, label: `Lab ${value}` }));
+  const lists = { vlLabs: labs(['1', '2', '3']), eidLabs: labs(['2', '3']), facilities: labs(['9']) };
+  const ids = (ownLabId, saved) => {
+    const { vlLabs, eidLabs } = listsFor({ lists, ownLabId }, saved);
+    return [vlLabs, eidLabs].map(list => list.map(lab => lab.value).join());
+  };
+  assert.deepEqual(ids('2'), ['2', '2']);
+  assert.deepEqual(ids('2', '3'), ['2,3', '2,3']);
+  assert.deepEqual(ids('1'), ['1', '2,3'], 'the lab does not do EID');
+  assert.deepEqual(ids(''), ['1,2,3', '2,3']);
+  assert.deepEqual(ids(undefined), ['1,2,3', '2,3']);
+  assert.deepEqual(listsFor({ lists, ownLabId: '2' }).facilities, lists.facilities);
+});
+
+test('the page after a sign-in shows which step failed', () => {
+  const session = { form: 1, isLabUser: false, privileges: {} };
+  let rows = tellRow(tellRow(setupRows(session), 'lists'), 'lists', 1200);
+  assert.deepEqual([rows[0].state, rows[0].detail], ['done', '1,200 clinics']);
+  rows = failRows(tellRow(rows, 'results'));
+  assert.deepEqual([rows[0].state, rows.at(-1).state], ['done', 'failed']);
+  assert.equal(tellRow(rows, 'results', 1).at(-1).detail, '1 result');
 });
 
 test('a download does not touch an unsent edit, also not of another user', async t => {

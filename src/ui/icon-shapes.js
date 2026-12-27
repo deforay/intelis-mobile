@@ -6,6 +6,7 @@ import { BabyIcon } from 'phosphor-react-native/src/icons/Baby';
 import { BackspaceIcon } from 'phosphor-react-native/src/icons/Backspace';
 import { CalendarBlankIcon } from 'phosphor-react-native/src/icons/CalendarBlank';
 import { CaretDownIcon } from 'phosphor-react-native/src/icons/CaretDown';
+import { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft';
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
 import { CaretUpIcon } from 'phosphor-react-native/src/icons/CaretUp';
 import { CheckIcon } from 'phosphor-react-native/src/icons/Check';
@@ -38,6 +39,7 @@ export const shapes = {
   backspace: BackspaceIcon,
   calendar: CalendarBlankIcon,
   down: CaretDownIcon, forward: CaretRightIcon,
+  previous: CaretLeftIcon,
   up: CaretUpIcon,
   check: CheckIcon,
   done: CheckCircleIcon,

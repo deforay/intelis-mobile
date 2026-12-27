@@ -10,6 +10,7 @@ export const colours = {
   border: '#d0d5dd',
   warning: '#9a5405',
   warningSoft: '#fce8c3',
+  done: '#067647',
   danger: '#b42318',
   dangerDark: '#8f1c13',
   dangerSoft: '#fbdad6',
