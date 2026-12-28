@@ -167,8 +167,8 @@ async function send(
       const answer = await post(`/api/v1.1/${test}/save-request.php`, {
         appVersion: tablet.device.appVersion, capabilities, data: batch.map(sample => ({
           ...samplesOf[test].body(sample, lists),
-          // A colleague can send it. InteLIS then still knows who entered it.
-          ...(sample.serverId === '' ? { createdBy: sample.userId } : {}),
+          // A colleague can send it. InteLIS then still knows who entered it, and takes no approval from the sender.
+          createdBy: sample.userId,
         })),
       });
       const answers: Answer[] = Array.isArray(answer.data) ? answer.data : [];

@@ -185,6 +185,17 @@ test('a colleague can send unsent samples, which then leave the tablet', async t
   assert.deepEqual([(await listSamples(db, 'vl', { ...one, userId: 'u2' })).length, (await listSamples(db, 'vl', one)).length], [0, 1]);
 });
 
+test('a change by a colleague to a sample that InteLIS has names the colleague', async t => {
+  const db = await signedIn();
+  const calls = server(t, (path, body) => path.includes('init') ? lists : accept(body));
+  await addSample(db, newSample({ labId: '10', approvedBy: 'u1' }, 'u2'));
+  await db.run("UPDATE samples SET server_unique_id = 'known'");
+
+  await sendSamples(tabletOf(db), ['u2']);
+  const { createdBy, approvedBy } = calls.at(-1).body.data[0];
+  assert.deepEqual([createdBy, approvedBy], ['u2', 'u1']);
+});
+
 test('a fault in the lists does not stop the samples', async t => {
   const db = await signedIn();
   await addSample(db, newSample());
