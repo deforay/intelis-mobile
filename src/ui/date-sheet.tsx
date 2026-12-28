@@ -150,10 +150,10 @@ export function DateSheet({ title, value, withTime, yearFirst, earliest, onPick,
             <Text accessibilityLiveRegion="polite" style={styles.later}>{problem || ' '}</Text>
           )}
           <View style={styles.actions}>
-            <View style={{ flex: 1 }}><Button outlined label={withTime ? 'Now' : 'Today'} onPress={pickNow} /></View>
+            <View style={!withTime && { flex: 1 }}><Button outlined label={withTime ? 'Now' : 'Today'} onPress={pickNow} /></View>
             {withTime && (
-              <View style={{ flex: 2 }}>
-                <Button label={`Set ${readable(chosen)}`} disabled={problem !== ''} onPress={() => onPick(chosen)} />
+              <View style={{ flex: 1 }}>
+                <Button oneLine label={`Set ${readable(chosen)}`} disabled={problem !== ''} onPress={() => onPick(chosen)} />
               </View>
             )}
           </View>

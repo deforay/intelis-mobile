@@ -18,8 +18,10 @@ export function Card({ style, ...props }: ViewProps) {
   return <View {...props} style={[styles.card, style]} />;
 }
 
-export function Button({ label, onPress, busy = false, disabled = false, quiet = false, outlined = false, danger = false, icon }: {
-  label: string; onPress: () => void; busy?: boolean; disabled?: boolean; quiet?: boolean; outlined?: boolean; danger?: boolean; icon?: IconName;
+export function Button({ label, onPress, busy = false, disabled = false, quiet = false, outlined = false, danger = false, oneLine = false, icon }: {
+  label: string; onPress: () => void; busy?: boolean; disabled?: boolean; quiet?: boolean; outlined?: boolean; danger?: boolean;
+  /** Makes a long label smaller, to keep it on one line. */
+  oneLine?: boolean; icon?: IconName;
 }) {
   const isLight = quiet || outlined;
   return (
@@ -36,7 +38,12 @@ export function Button({ label, onPress, busy = false, disabled = false, quiet =
         : (
           <>
             {icon && <Icon name={icon} size={20} color={isLight ? colours.primary : colours.surface} />}
-            <Text style={[styles.buttonLabel, isLight && { color: colours.primary }]}>{label}</Text>
+            <Text
+              style={[styles.buttonLabel, isLight && { color: colours.primary }, oneLine && { flexShrink: 1 }]}
+              numberOfLines={oneLine ? 1 : undefined} adjustsFontSizeToFit={oneLine}
+            >
+              {label}
+            </Text>
           </>
         )}
     </Pressable>
