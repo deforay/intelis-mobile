@@ -17,4 +17,12 @@ export const device: Device = {
   osVersion: String(Platform.constants && 'Release' in Platform.constants ? Platform.constants.Release : Platform.Version),
 };
 
+const commit = Constants.expoConfig?.extra?.commit;
+
+/**
+ * Such as "Version 3.0.0 (30004) · 4b7c054". An update over the air keeps the version and the
+ * build number, so the commit tells which code the tablet runs.
+ */
+export const versionText = `Version ${device.appVersion} (${Application.nativeBuildVersion ?? ''})${commit ? ` · ${commit}` : ''}`;
+
 export const allowHttp = Constants.expoConfig?.extra?.allowHttp === true;

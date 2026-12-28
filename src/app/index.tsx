@@ -14,6 +14,7 @@ import { syncSoon } from '../samples/use-auto-sync';
 import { describe, useServerJob, useSignOut } from '../samples/use-sync';
 import { readSetting } from '../db/settings';
 import { readable, toMinute } from '../forms/shared/dates';
+import { versionText } from '../server/device';
 import { readReference, type Reference } from '../server/reference';
 import { entersResults, may, uses } from '../session/may';
 import { countUnsent } from '../session/session';
@@ -209,6 +210,7 @@ export default function Home() {
           quiet icon="signOut" label="Log Out" busy={leaving.busy}
           onPress={() => leaving.ask('Log Out?', 'The app sends your unsent samples first. You need an internet connection to sign in again.', 'Log Out')}
         />
+        <Text style={{ fontSize: 13, color: colours.textMuted, textAlign: 'center' }}>{versionText}</Text>
       </ScrollView>
     </SafeAreaView>
   );

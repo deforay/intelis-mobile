@@ -4,7 +4,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ServerError } from '../server/client';
-import { allowHttp, device } from '../server/device';
+import { allowHttp, device, versionText } from '../server/device';
 import { onBlocked } from '../session/blocked';
 import { countUnsent, readLastSignIn } from '../session/session';
 import { useSession } from '../session/session-provider';
@@ -117,6 +117,7 @@ export default function SignIn() {
         <Pressable accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY)} style={styles.footer}>
           <Text style={styles.small}>Privacy Policy</Text>
         </Pressable>
+        <Text style={[styles.small, { textAlign: 'center' }]}>{versionText}</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );

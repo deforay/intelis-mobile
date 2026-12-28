@@ -1,7 +1,12 @@
+/// <reference types="node" />
+import { execSync } from 'node:child_process';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /** A test build may use http://, to reach a practice server on this computer. A release build may not. */
 const allowHttp = process.env.INTELIS_TEST_BUILD === '1';
+
+// Expo's build servers have no git folder, and give the commit in the environment.
+const commit = (process.env.EAS_BUILD_GIT_COMMIT_HASH ?? execSync('git rev-parse HEAD').toString()).slice(0, 7);
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -19,5 +24,5 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     fallbackToCacheTimeout: 0,
     requestHeaders: { 'expo-channel-name': allowHttp ? 'test' : 'production' },
   },
-  extra: { ...config.extra, allowHttp },
+  extra: { ...config.extra, allowHttp, commit },
 });
